@@ -1,0 +1,939 @@
+<title>SchemeCheck</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+Devanagari:wght@400;600&family=Noto+Sans+Kannada:wght@400;600&display=swap">
+<style>
+
+/* Layout: a gazette-notice site. Rule versions are shown as dated slips on a timeline; every section hangs off that one idea. */
+:root{
+  --bg:#f4f6f9; --surface:#ffffff; --ink:#142038; --muted:#56627a; --line:#d5dbe6;
+  --accent:#2447d4; --accent-ink:#ffffff; --accent-soft:#e5ebfc;
+  --ok:#17703a; --ok-soft:#e1f3e8; --bad:#b3261e; --bad-soft:#fbe7e5; --warn:#8a6100; --warn-soft:#fbf0d3;
+  --f-display:'Bricolage Grotesque','Noto Sans Devanagari','Noto Sans Kannada',system-ui,sans-serif;
+  --f-body:'Instrument Sans','Noto Sans Devanagari','Noto Sans Kannada',system-ui,sans-serif;
+  --f-mono:'JetBrains Mono',ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0d1424; --surface:#151e33; --ink:#e8edf7; --muted:#9aa7c0; --line:#2a3552;
+  --accent:#8ba3ff; --accent-ink:#0d1424; --accent-soft:#1c2850;
+  --ok:#5fd18a; --ok-soft:#14301f; --bad:#ff8f86; --bad-soft:#3a1b19; --warn:#f2c35c; --warn-soft:#352a0d; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0d1424; --surface:#151e33; --ink:#e8edf7; --muted:#9aa7c0; --line:#2a3552;
+  --accent:#8ba3ff; --accent-ink:#0d1424; --accent-soft:#1c2850;
+  --ok:#5fd18a; --ok-soft:#14301f; --bad:#ff8f86; --bad-soft:#3a1b19; --warn:#f2c35c; --warn-soft:#352a0d; color-scheme:dark}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:calc(64px + env(safe-area-inset-top,0px))}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 var(--f-body);padding-block:0}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--surface)}
+.wrap{max-width:1080px;margin-inline:auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--f-display);line-height:1.1;text-wrap:balance;margin:0}
+h2{font-size:clamp(1.7rem,4vw,2.4rem);font-weight:800;letter-spacing:-.02em}
+h3{font-size:1.15rem;font-weight:700}
+p{margin:0}
+a{color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:4px}
+.eyebrow{font:600 .75rem/1 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.mono{font-family:var(--f-mono)}
+section{padding-block:72px}
+.head{display:grid;gap:12px;margin-bottom:32px;max-width:720px}
+.head p{color:var(--muted);font-size:1.05rem}
+.alt{background:var(--surface);border-block:1px solid var(--line)}
+
+/* header */
+header.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--surface);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;align-items:center;gap:16px;height:56px}
+.brand{font:800 1.15rem var(--f-display);letter-spacing:-.02em;color:var(--ink);text-decoration:none;display:flex;gap:8px;align-items:center}
+.brand i{width:14px;height:14px;background:var(--accent);display:inline-block;border-radius:3px 3px 3px 0}
+nav.links{display:flex;gap:4px;margin-left:auto;overflow-x:auto;min-width:0;scrollbar-width:none}
+nav.links a{padding:8px 10px;color:var(--muted);text-decoration:none;font-size:.9rem;white-space:nowrap;border-radius:6px}
+nav.links a:hover{color:var(--ink);background:var(--accent-soft)}
+.theme{border:1px solid var(--line);background:none;color:var(--ink);border-radius:6px;padding:6px 10px;font:inherit;font-size:.85rem;cursor:pointer}
+
+/* hero */
+.hero{padding-block:56px 64px}
+.hero h1{font-size:clamp(2.4rem,7vw,4.6rem);font-weight:800;letter-spacing:-.035em;max-width:14ch}
+.hero .lede{font-size:clamp(1.05rem,2.2vw,1.3rem);color:var(--muted);max-width:56ch;margin-top:20px}
+.hero .meta{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:24px;font-size:.9rem;color:var(--muted)}
+.hero .meta b{color:var(--ink);font-weight:600}
+.cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+.btn{display:inline-block;padding:12px 20px;border-radius:8px;font-weight:600;text-decoration:none;border:1px solid var(--line);color:var(--ink);background:var(--surface);cursor:pointer;font-family:inherit;font-size:1rem}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn:disabled{opacity:.6;cursor:default}
+
+/* scrubber (hero interactive) */
+.scrub{margin-top:44px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:24px;display:grid;gap:20px}
+.scrub-top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 16px;align-items:baseline}
+.scrub-date{font:700 1.6rem var(--f-mono);letter-spacing:-.02em}
+.track{position:relative;height:84px}
+.track .rail{position:absolute;left:0;right:0;top:34px;height:4px;background:var(--line);border-radius:2px}
+.seg{position:absolute;top:28px;height:16px;border-radius:3px;background:var(--accent-soft);border:1px solid var(--line)}
+.seg.on{background:var(--accent);border-color:var(--accent)}
+.seg-label{position:absolute;top:52px;font:.72rem var(--f-mono);color:var(--muted);white-space:nowrap}
+.seg-label.on{color:var(--ink);font-weight:600}
+.track input[type=range]{position:absolute;left:0;right:0;top:20px;width:100%;margin:0;background:none;accent-color:var(--accent);height:32px}
+.track input[type=range]{-webkit-appearance:none;appearance:none;background:transparent}
+.track input[type=range]::-webkit-slider-runnable-track{background:transparent;height:32px}
+.track input[type=range]::-moz-range-track{background:transparent;height:32px}
+.track input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:8px;height:44px;margin-top:-6px;border-radius:3px;background:var(--ink);border:2px solid var(--surface)}
+.track input[type=range]::-moz-range-thumb{width:8px;height:44px;border-radius:3px;background:var(--ink);border:2px solid var(--surface)}
+.slip{display:grid;gap:6px;padding:16px;border:1px dashed var(--accent);border-radius:8px;background:var(--accent-soft)}
+.slip .big{font:700 1.35rem var(--f-display)}
+.slip .k{font:.72rem var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.diff{background:var(--warn-soft);color:var(--warn);padding:2px 6px;border-radius:4px;font-weight:600}
+
+/* problem */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:24px;min-width:0}
+.alt .panel{background:var(--bg)}
+.panel h3{margin-bottom:10px}
+.panel ul{margin:12px 0 0;padding-left:20px;display:grid;gap:8px;color:var(--muted)}
+.quote{font:600 1.25rem var(--f-display);padding:12px 0}
+.pill{display:inline-block;font:700 .72rem var(--f-mono);letter-spacing:.08em;padding:4px 8px;border-radius:4px;vertical-align:middle}
+.pill.current{background:var(--ok-soft);color:var(--ok)}
+.pill.outdated{background:var(--bad-soft);color:var(--bad)}
+.pill.unsure{background:var(--warn-soft);color:var(--warn)}
+.langs{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.langs span{border:1px solid var(--line);border-radius:6px;padding:4px 10px;font-size:.9rem}
+
+/* demo */
+.demo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:24px;align-items:start}
+.field{display:grid;gap:6px;margin-bottom:16px}
+.field label,.field legend{font-weight:600;font-size:.9rem}
+.field input,.field textarea,.field select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 12px;width:100%}
+.field textarea{min-height:88px;resize:vertical}
+.chips{display:flex;gap:8px;flex-wrap:wrap;border:0;padding:0;margin:0}
+.chip{border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:6px 14px;border-radius:999px;cursor:pointer;font:inherit}
+.chip[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.examples{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.examples button{font:inherit;font-size:.85rem;border:1px dashed var(--line);background:none;color:var(--muted);border-radius:6px;padding:4px 8px;cursor:pointer}
+.examples button:hover{color:var(--ink);border-color:var(--accent)}
+.out{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);min-width:0}
+.ver,.msg,.slip{overflow-wrap:anywhere}
+.verdict{border:3px solid var(--line);border-radius:12px;padding:18px;display:grid;gap:6px}
+.verdict .v{font:800 2.2rem var(--f-display);letter-spacing:-.02em}
+.verdict.current{border-color:var(--ok);background:var(--ok-soft);color:var(--ok)}
+.verdict.outdated{border-color:var(--bad);background:var(--bad-soft);color:var(--bad)}
+.verdict.unsure{border-color:var(--warn);background:var(--warn-soft);color:var(--warn)}
+.verdict .why{color:var(--muted);font-size:.85rem}
+.msg{font-size:1.05rem}
+.ver{border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--bg)}
+.ver .k{font:.72rem var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.draftnote{font-size:.85rem;color:var(--warn);background:var(--warn-soft);padding:8px 12px;border-radius:6px}
+.small{font-size:.85rem;color:var(--muted)}
+
+/* flow */
+.flow{display:grid;gap:0;max-width:720px;margin-inline:auto}
+.node{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 18px;display:grid;gap:2px}
+.node b{font-family:var(--f-display)}
+.node span{color:var(--muted);font-size:.92rem}
+.node.q{border-color:var(--accent);background:var(--accent-soft)}
+.arrow{height:22px;width:2px;background:var(--line);margin-inline:auto}
+.outs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.outs .node{border-width:2px}
+.outs .node.current{border-color:var(--ok)}
+.outs .node.outdated{border-color:var(--bad)}
+.outs .node.unsure{border-color:var(--warn)}
+.branch{display:grid;gap:8px;grid-template-columns:1fr 1fr;margin:0}
+.branch .tag{font:.72rem var(--f-mono);color:var(--muted);text-align:center;padding:4px}
+
+/* method / arch */
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;counter-reset:s}
+.step{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;display:grid;gap:6px;align-content:start}
+.alt .step{background:var(--bg)}
+.step .n{font:700 .8rem var(--f-mono);color:var(--accent)}
+.step p{color:var(--muted);font-size:.92rem}
+.arch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.arch .col{display:grid;gap:10px;align-content:start}
+.arch .tag{font:700 .72rem var(--f-mono);letter-spacing:.1em;color:var(--accent)}
+.arch .node{padding:12px 14px}
+.stack{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:32px}
+.stack div{border-top:3px solid var(--accent);padding-top:10px}
+.stack b{display:block}
+.stack span{color:var(--muted);font-size:.9rem}
+
+/* tables */
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:620px}
+th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top;font-size:.95rem}
+th{font:600 .75rem var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);background:var(--bg)}
+tr:last-child td{border-bottom:0}
+td:first-child{font-weight:600}
+.cats{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.cats span{border:1px solid var(--line);border-radius:6px;padding:4px 10px;font-size:.9rem;background:var(--surface)}
+
+/* gap + objectives */
+.gaps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.gap{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;display:grid;gap:8px;align-content:start}
+.gap p{color:var(--muted)}
+.contrib{margin-top:24px;padding:16px 20px;border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:0 8px 8px 0}
+.obj{margin:0;padding:0;list-style:none;display:grid;gap:10px;counter-reset:o}
+.obj li{display:grid;grid-template-columns:32px 1fr;gap:12px;align-items:start;padding:12px 16px;background:var(--surface);border:1px solid var(--line);border-radius:8px}
+.obj li::before{counter-increment:o;content:counter(o);font:700 .85rem var(--f-mono);color:var(--accent);padding-top:3px}
+.status{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.status ul{margin:10px 0 0;padding-left:20px;display:grid;gap:6px}
+footer{padding-block:40px;border-top:1px solid var(--line);color:var(--muted);font-size:.9rem}
+footer .wrap{display:flex;flex-wrap:wrap;gap:8px 32px;justify-content:space-between}
+
+@media (max-width:860px){
+  .two,.demo,.status,.gaps{grid-template-columns:minmax(0,1fr)}
+  .steps{grid-template-columns:1fr 1fr}
+  .arch{grid-template-columns:minmax(0,1fr)}
+  .stack{grid-template-columns:1fr 1fr}
+  .outs{grid-template-columns:minmax(0,1fr)}
+  section{padding-block:48px}
+}
+@media (max-width:480px){.steps,.stack{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+#sRange{pointer-events:none}.seg,.seg-label{cursor:pointer}.seg-label{padding:4px 2px}
+
+/* app additions */
+nav.links a[aria-current=page]{color:var(--ink);background:var(--accent-soft);font-weight:600}
+.view{padding-block:48px 72px}
+.view .head{margin-bottom:24px}
+.cards3{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:40px}
+.cards3 a.card{display:grid;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;text-decoration:none;color:var(--ink)}
+.cards3 a.card:hover{border-color:var(--accent)}
+.cards3 a.card span{color:var(--muted);font-size:.95rem}
+.cards3 a.card b{font:700 1.15rem var(--f-display)}
+.tl{display:grid;gap:20px}
+.tl .panel{display:grid;gap:12px}
+.vlist{display:grid;gap:10px}
+.vrow{display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.vrow .when{font:600 .85rem var(--f-mono)}
+.vrow .when small{display:block;color:var(--muted);font-weight:400}
+.vrow.now{border-color:var(--accent);background:var(--accent-soft)}
+.badge{display:inline-block;font:600 .7rem var(--f-mono);padding:2px 6px;border-radius:4px;margin-right:6px;background:var(--warn-soft);color:var(--warn)}
+.badge.ok{background:var(--ok-soft);color:var(--ok)}
+.badge.bad{background:var(--bad-soft);color:var(--bad)}
+.wording{margin:8px 0 0;padding:8px 12px;border-left:3px solid var(--line);color:var(--muted);font-size:.88rem;overflow-wrap:anywhere}
+.sw{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.mtable td,.mtable th{white-space:nowrap}
+.mtable{min-width:0}
+.matrix{display:grid;grid-template-columns:auto repeat(3,minmax(56px,1fr));gap:4px;max-width:420px;font-size:.9rem}
+.matrix div{padding:8px;text-align:center;border-radius:6px;background:var(--bg);font-family:var(--f-mono)}
+.matrix .h{background:none;color:var(--muted);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase}
+.matrix .d{background:var(--ok-soft);color:var(--ok);font-weight:700}
+.matrix .x{background:var(--bad-soft);color:var(--bad);font-weight:700}
+td.mono{white-space:nowrap}
+.small .mono,p .mono{overflow-wrap:anywhere}
+.live{display:inline-flex;gap:6px;align-items:center;font:600 .72rem var(--f-mono);letter-spacing:.08em;color:var(--ok)}
+.live::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok);animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.live::before{animation:none}}
+.strip{position:relative;display:flex;height:44px;border-radius:8px;overflow:hidden;border:1px solid var(--line);margin-top:6px}
+.strip div{display:flex;align-items:center;justify-content:center;font:700 .68rem var(--f-mono);letter-spacing:.06em;min-width:0;overflow:hidden;white-space:nowrap;border-right:1px solid var(--bg)}
+.strip .current{background:var(--ok-soft);color:var(--ok)}.strip .outdated{background:var(--bad-soft);color:var(--bad)}.strip .unsure{background:var(--warn-soft);color:var(--warn)}
+.mk{position:absolute;top:0;bottom:0;width:3px;background:var(--ink);pointer-events:none}
+.ticks{position:relative;height:18px;font:.68rem var(--f-mono);color:var(--muted)}
+.ticks span{position:absolute;top:2px;white-space:nowrap}
+.ftab{min-width:0}.ftab td,.ftab th{padding:8px 12px;white-space:nowrap}
+.ftab .y{color:var(--ok);font-weight:700}.ftab .n{color:var(--bad);font-weight:700}
+.ftab th.now{color:var(--accent)}
+.dr{width:100%;accent-color:var(--accent)}
+.dline{display:flex;gap:8px;align-items:center}.dline input{flex:1;min-width:0}
+.jump{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
+.accstrip{display:flex;gap:14px;align-items:center;margin-top:16px;padding:12px 16px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);text-decoration:none;font-size:.9rem}
+.accstrip:hover{border-color:var(--accent)}.accstrip .av{font:700 1.6rem var(--f-mono);color:var(--accent);white-space:nowrap}
+.acctiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:12px 0 8px}
+.acctile{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--surface);display:flex;flex-direction:column;gap:4px}
+.acctile.main{border-color:var(--accent);background:var(--accent-soft)}
+.acctile .av{font:700 2rem var(--f-mono);line-height:1.1}.acctile .al{font-weight:600;font-size:.9rem}.acctile .as{font-size:.8rem;color:var(--muted)}
+
+.live-panel{margin-top:24px}.live-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}.live-head h3{margin:0}
+.live-ctl{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.lstate{font:600 .7rem var(--f-mono);letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border-radius:999px;margin-left:8px;border:1px solid var(--line);color:var(--muted)}
+.lstate.on{color:#0b6b3a;border-color:#0b6b3a}.lstate.off{color:var(--bad);border-color:var(--bad)}
+.apirow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}.apirow input{flex:1;min-width:180px;font:.85rem var(--f-mono);padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}
+.newslist{list-style:none;padding:0;margin:8px 0}.newslist li{padding:8px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.quote{margin:6px 0 0;padding:6px 10px;border-left:3px solid var(--accent);background:var(--accent-soft);font-size:.85rem}
+.lh{margin:16px 0 4px;font-size:.95rem}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px}@keyframes sp{to{transform:rotate(360deg)}}
+
+.scrub-ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.scrub-ctl input{font:600 1rem var(--f-mono);padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}
+.ok{color:var(--ok);font-weight:700}.no{color:var(--bad);font-weight:700}
+.notice{padding:12px 16px;border-radius:8px;background:var(--warn-soft);color:var(--warn);font-size:.92rem}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:start}
+.addf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.addf .full{grid-column:1/-1}
+button.sm{font:inherit;font-size:.85rem;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:6px;padding:4px 10px;cursor:pointer}
+textarea.csv{width:100%;min-height:120px;font:.8rem var(--f-mono);background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px}
+.mrow{display:flex;justify-content:space-between;gap:12px;align-items:start;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.mrow p{min-width:0;overflow-wrap:anywhere}
+@media (max-width:860px){.cards3,.row2{grid-template-columns:minmax(0,1fr)}.vrow{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:480px){.addf{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<header class="bar">
+  <div class="wrap">
+    <a class="brand" href="#home"><i></i>SchemeCheck</a>
+    <nav class="links" aria-label="Pages">
+      <a href="#home" data-r="home">Home</a><a href="#check" data-r="check">Check</a><a href="#timeline" data-r="timeline">Timeline</a><a href="#evaluate" data-r="evaluate">Evaluate</a><a href="#mydata" data-r="mydata">My data</a><a href="#about" data-r="about">About</a>
+    </nav>
+    <button class="theme" id="themeBtn" type="button" aria-label="Switch colour theme">Theme</button>
+  </div>
+</header>
+
+<main>
+<!-- HOME -->
+<div class="view" data-view="home" style="padding-top:0">
+<div class="hero"><div class="wrap">
+  <p class="eyebrow">Minor project · MCA · Dayananda Sagar University</p>
+  <h1 style="margin-top:16px">Is that scheme rule still in force?</h1>
+  <p class="lede">Government scheme rules change, but old notices stay online. SchemeCheck checks a statement against the rule that applied on the date you ask about, and answers <b>current</b>, <b>outdated</b> or <b>unsure</b> with the dated official source, in English, Hindi and Kannada.</p>
+  <div class="meta"><span><b>Swathi P R</b> · SCA25MCA141</span><span>Guide: <b>Dr. Senthil</b>, Dean, DSU</span><span>25MCA5204 Minor Project</span></div>
+  <div class="cta"><a class="btn primary" href="#check">Check a claim</a><a class="btn" href="#timeline">See rule timelines</a></div>
+
+  <div class="scrub" aria-label="Rule timeline">
+    <div class="scrub-top">
+      <div><p class="eyebrow" id="sTitle">PM Ujjwala Yojana</p><p class="small">Pick a scheme and enter a date. The rule in force changes at each notice.</p></div>
+      <div class="scrub-ctl"><label class="small" for="sDateIn">Date</label><input type="date" id="sDateIn" min="1990-01-01" max="2100-12-31"><button class="sm" id="sToday" type="button">Today</button></div>
+    </div>
+    <div class="chips" id="sChips"></div>
+    <div class="track" id="track"><div class="rail"></div></div>
+    <div class="slip" id="slip"></div>
+  </div>
+
+  <div class="cards3">
+    <a class="card" href="#check"><b>Check</b><span>Type a claim and a date. Get a verdict, the rule in force and the older rule, in three languages.</span></a>
+    <a class="card" href="#timeline"><b>Timeline</b><span>Every recorded version of each scheme rule, with effective dates and source status.</span></a>
+    <a class="card" href="#evaluate"><b>Evaluate</b><span>Run the checker on a claim bank, see accuracy and false-support, and add your own labelled claims.</span></a>
+    <a class="card" href="#mydata"><b>My data</b><span>Add your own scheme and its dated rule versions. Check, Timeline and Evaluate then work on your data.</span></a>
+  </div>
+  <a class="accstrip" href="#evaluate" id="homeAcc" aria-label="Accuracy on the sample claim bank"></a>
+</div></div>
+<section id="problem"><div class="wrap">
+  <div class="head"><p class="eyebrow">Problem</p><h2>A claim can be backed by an old notice and still be wrong today</h2>
+  <p>A chatbot that retrieves documents may pick up an earlier version of a rule. A normal fact checker asks "does this document support the claim?" and says yes, because the old document does.</p></div>
+  <div class="two">
+    <div class="panel"><h3>The Ujjwala example</h3>
+      <p class="quote">"Up to 12 refills a year."</p>
+      <p><span class="pill outdated">OUTDATED</span> for 2025-26. It matches the 2022 and 2023 rules, not the current one (up to 9 refills).</p>
+      <p class="small" style="margin-top:12px">Source: Press Information Bureau, Cabinet decision, 8 August 2025 (PRID 2154117).</p></div>
+    <div class="panel"><h3>What makes this hard</h3>
+      <ul><li>Evidence from an earlier period cannot prove a claim is current.</li><li>One answer can hold current and outdated claims, so each claim is checked on its own.</li><li>Translated claims must keep amounts, limits, dates and conditions intact.</li></ul>
+      <div class="langs"><span>English</span><span lang="hi">हिन्दी</span><span lang="kn">ಕನ್ನಡ</span></div></div>
+  </div>
+</div></section>
+</div>
+
+<!-- CHECK -->
+<div class="view" data-view="check" hidden><div class="wrap">
+  <div class="head"><p class="eyebrow">Working checker</p><h2>Check a claim</h2>
+  <p>Runs the same version-aware rules as the project's Python service. Choose a scheme, type one fact, set the date the question is about.</p></div>
+  <div class="demo">
+    <form id="form" class="panel" autocomplete="off">
+      <fieldset class="field"><legend>Language</legend><div class="chips" id="langChips">
+        <button type="button" class="chip" data-l="en" aria-pressed="true">English</button>
+        <button type="button" class="chip" data-l="hi" aria-pressed="false" lang="hi">हिन्दी</button>
+        <button type="button" class="chip" data-l="kn" aria-pressed="false" lang="kn">ಕನ್ನಡ</button></div></fieldset>
+      <fieldset class="field"><legend id="lScheme">Scheme</legend><div class="chips" id="schemeChips"></div><a class="small" href="#mydata">+ Add your own scheme</a></fieldset>
+      <div class="field"><label for="claim" id="lClaim">Claim</label><textarea id="claim"></textarea></div>
+      <div class="examples" id="examples"></div>
+      <div class="field"><label for="qdate" id="lDate">Question date</label>
+        <div class="dline"><input id="qdate" type="date" value="2025-12-01" min="1990-01-01" max="2100-12-31"><button class="sm" id="todayBtn" type="button">Today</button></div>
+        <div class="jump" id="jump" aria-label="Jump to a rule start date"></div></div>
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button class="btn primary" id="go" type="submit">Check</button><span class="live">LIVE · updates as you type or change the date</span></div>
+      <p class="small" id="formErr" role="alert" style="margin-top:10px;color:var(--bad)"></p>
+    </form>
+    <div class="out" id="out" aria-live="polite"></div>
+  </div>
+  <div class="panel live-panel" id="livebox">
+    <div class="live-head"><h3>Live check <span class="lstate" id="liveState">checking backend...</span></h3>
+      <div class="live-ctl"><label class="small"><input type="checkbox" id="liveAuto" checked> Update automatically when the claim or date changes</label>
+        <button class="sm" id="liveNow" type="button">Check live now</button></div></div>
+    <p class="small">Downloads the official pages for this scheme and the latest news right now, and looks for the numbers of your claim. Needs the local backend.</p>
+    <div class="apirow small">Backend <input id="apiUrl" aria-label="Backend address"><button class="sm" id="apiSave" type="button">Connect</button></div>
+    <div id="liveOut" aria-live="polite"></div>
+  </div>
+</div></div>
+
+<!-- TIMELINE -->
+<div class="view" data-view="timeline" hidden><div class="wrap">
+  <div class="head"><p class="eyebrow">Version store</p><h2>Rule timelines</h2>
+  <p>Each scheme is a chain of dated versions. A version is in force from its effective date until the day before the next one. Badges show what is confirmed and what still needs checking against the official page.</p></div>
+  <div class="tl" id="tl"></div>
+</div></div>
+
+<!-- EVALUATE -->
+<div class="view" data-view="evaluate" hidden><div class="wrap">
+  <div class="head"><p class="eyebrow">Evaluation</p><h2>Run the checker on a claim bank</h2>
+  <p>Compares the version-aware checker with a date-blind one that calls a claim current if any version supports it. This is the failure the project is about.</p></div>
+  <p class="notice" style="margin-bottom:24px"><b>Pipeline demo, not a research result.</b> The claim bank is a small starter sample written by the author and its labels are drafts. Real numbers come from the hand-labelled dataset (about 150 claims) and the NLI baselines in the notebook.</p>
+  <div class="sw" id="evFilter"></div>
+  <div class="acctiles" id="accTiles"></div>
+  <p class="small" id="accNote" style="margin-bottom:16px"></p>
+  <div class="tbl" style="margin-bottom:24px"><table class="mtable" id="metrics"></table></div>
+  <h3 style="margin:8px 0 8px">Accuracy by scheme</h3>
+  <div class="tbl" style="margin-bottom:24px"><table class="mtable" id="perScheme"></table></div>
+  <div class="row2">
+    <div class="panel"><h3>Confusion matrix: version-aware checker</h3><p class="small" style="margin-bottom:12px">Rows are the label, columns the prediction.</p><div class="matrix" id="matrix"></div></div>
+    <div class="panel"><h3>Add your own labelled claim</h3>
+      <form id="addForm" class="addf" autocomplete="off">
+        <div class="field full"><label for="aClaim">Claim (one fact)</label><input id="aClaim" placeholder="The first loan is Rs 15,000"></div>
+        <div class="field"><label for="aChain">Scheme</label><select id="aChain"></select></div>
+        <div class="field"><label for="aDate">Question date</label><input id="aDate" value="2025-12-01" placeholder="YYYY-MM-DD"></div>
+        <div class="field"><label for="aGold">Your label</label><select id="aGold"><option value="current">current</option><option value="outdated">outdated</option><option value="unverifiable">unverifiable</option></select></div>
+        <div class="field" style="align-content:end"><button class="btn primary" type="submit">Add to bank</button></div>
+        <p class="small full" id="aErr" role="alert" style="color:var(--bad)"></p>
+      </form>
+      <p class="small">Your claims stay in this browser only. Copy them as CSV to paste into the Claims sheet.</p>
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="sm" id="csvBtn" type="button">Copy my claims as CSV</button><button class="sm" id="clearBtn" type="button">Remove my claims</button></div>
+      <textarea class="csv" id="csvBox" hidden readonly></textarea>
+    </div>
+  </div>
+  <h3 style="margin:32px 0 12px">Every claim</h3>
+  <div class="tbl"><table id="claimsTbl"></table></div>
+</div></div>
+
+<!-- MY DATA -->
+<div class="view" data-view="mydata" hidden><div class="wrap">
+  <div class="head"><p class="eyebrow">Your own data</p><h2>Add a scheme and its rule versions</h2>
+  <p>Enter a scheme, then each dated version of its rule. Once saved, it appears in Check, Timeline and Evaluate and works exactly like the built-in schemes.</p></div>
+  <p class="notice" style="margin-bottom:24px"><b>Your data stays in this browser.</b> It is not uploaded and other visitors cannot see it. Clearing site data removes it, so copy it out as CSV to keep a backup. Check every date and rule against the official source before relying on a verdict.</p>
+  <div class="row2">
+    <div class="panel"><h3>1. Add a scheme</h3>
+      <form id="schemeForm" class="addf" autocomplete="off" style="margin-top:12px">
+        <div class="field full"><label for="nName">Scheme name</label><input id="nName" placeholder="e.g. PM Kisan Samman Nidhi"></div>
+        <div class="field full"><label for="nRule">What rule is tracked</label><input id="nRule" placeholder="e.g. Instalment amount"></div>
+        <button class="btn primary" type="submit">Add scheme</button>
+        <p class="small full" id="nErr" role="alert" style="color:var(--bad)"></p>
+      </form></div>
+    <div class="panel"><h3>2. Add a rule version</h3>
+      <form id="verForm" class="addf" autocomplete="off" style="margin-top:12px">
+        <div class="field full"><label for="vChain">Scheme</label><select id="vChain"></select></div>
+        <div class="field"><label for="vFrom">In force from</label><input id="vFrom" placeholder="YYYY-MM-DD"></div>
+        <div class="field"><label for="vSrcDate">Source page date (optional)</label><input id="vSrcDate" placeholder="YYYY-MM-DD"></div>
+        <div class="field full"><label for="vText">Rule text, with its numbers and dates</label><textarea id="vText" placeholder="Rs 6000 per year in three instalments of Rs 2000"></textarea></div>
+        <div class="field full"><label for="vSrc">Official source link (optional)</label><input id="vSrc" placeholder="https://www.pib.gov.in/..."></div>
+        <button class="btn primary" type="submit">Add version</button>
+        <p class="small full" id="vErr" role="alert" style="color:var(--bad)"></p>
+      </form>
+      <p class="small">The checker compares numbers and month-year dates (for example 9, 15,000 or March 2030). A version is in force until the day before the next one starts.</p></div>
+  </div>
+  <h3 style="margin:32px 0 12px">Your schemes</h3>
+  <div class="tl" id="mList"></div>
+  <div class="row2" style="margin-top:32px">
+    <div class="panel"><h3>Import from your Versions sheet</h3>
+      <p class="small" style="margin:8px 0 10px">Paste CSV with the columns <span class="mono">scheme,rule,valid_from,rule_text,source_url,source_date</span>. Existing rows with the same scheme and date are skipped.</p>
+      <textarea class="csv" id="impBox" placeholder="scheme,rule,valid_from,rule_text,source_url,source_date"></textarea>
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn primary" id="impBtn" type="button">Import</button><button class="sm" id="impSample" type="button">Fill with a sample</button></div>
+      <p class="small" id="impMsg" role="status" style="margin-top:8px"></p></div>
+    <div class="panel"><h3>Back up or move your data</h3>
+      <p class="small" style="margin:8px 0 10px">Copy everything you entered as CSV. Paste it back into Import on any browser.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="sm" id="expBtn" type="button">Copy my data as CSV</button><button class="sm" id="wipeBtn" type="button" data-armed="0">Remove all my data</button></div>
+      <textarea class="csv" id="expBox" hidden readonly style="margin-top:10px"></textarea></div>
+  </div>
+</div></div>
+
+<!-- ABOUT -->
+<div class="view" data-view="about" hidden style="padding-block:0">
+<section id="method"><div class="wrap">
+  <div class="head"><p class="eyebrow">How it decides</p><h2>Find the rule in force, then compare</h2></div>
+  <div class="flow">
+    <div class="node"><b>Claim + scheme + reference date</b><span>What the user types, and the date the question is about.</span></div><div class="arrow"></div>
+    <div class="node"><b>Normalise</b><span>Convert Hindi and Kannada digits to 0-9; pull out amounts and limits.</span></div><div class="arrow"></div>
+    <div class="node"><b>Retrieve the official version for the reference date</b><span>The version whose effective date is the latest on or before the question date.</span></div><div class="arrow"></div>
+    <div class="node q"><b>Does that version support every number in the claim?</b><span>Yes: CURRENT, with the dated source.</span></div><div class="arrow"></div>
+    <div class="node q"><b>Does an older version show the claim was valid earlier?</b><span>Yes: OUTDATED, showing the changed rule and the source. No: UNSURE.</span></div><div class="arrow"></div>
+    <div class="outs">
+      <div class="node current"><b>CURRENT</b><span>Show dated source</span></div>
+      <div class="node outdated"><b>OUTDATED</b><span>Show old and new rule</span></div>
+      <div class="node unsure"><b>UNSURE</b><span>Not enough reliable evidence</span></div>
+    </div>
+  </div>
+</div></section>
+<section class="alt"><div class="wrap">
+  <div class="head"><p class="eyebrow">Methodology</p><h2>Five stages</h2></div>
+  <div class="steps">
+    <div class="step"><span class="n">1 · COLLECT</span><h3>Official versions</h3><p>Record source, publication date, effective period, rule text and conditions.</p></div>
+    <div class="step"><span class="n">2 · BUILD CLAIMS</span><h3>Dated claims</h3><p>Draft claims from official versions; verify every wording and label by hand.</p></div>
+    <div class="step"><span class="n">3 · BASELINES</span><h3>Compare simpler checkers</h3><p>Evidence-only NLI, and NLI with a date filter.</p></div>
+    <div class="step"><span class="n">4 · VERIFIER</span><h3>Version-aware</h3><p>Identify scheme and rule, select the period, compare amount, limit and scope, cite evidence.</p></div>
+    <div class="step"><span class="n">5 · EVALUATE</span><h3>Outdated-class metrics</h3><p>Precision, recall and F1; false-current errors; manual-review cases.</p></div>
+  </div>
+  <div class="head" style="margin-top:56px"><p class="eyebrow">System architecture</p><h2>Client, service, data</h2></div>
+  <div class="arch">
+    <div class="col"><span class="tag">CLIENT</span>
+      <div class="node"><b>Streamlit page</b><span>Pilot demo and labelling</span></div>
+      <div class="node"><b>React Native app</b><span>Ask, Result, Timeline</span></div>
+      <div class="node"><span>Input: claim, reference date. Output: verdict, evidence, timeline.</span></div></div>
+    <div class="col"><span class="tag">VERIFICATION SERVICE (FASTAPI)</span>
+      <div class="node"><b>1 Input and language</b><span>Capture claim, scheme, date; normalise digits</span></div>
+      <div class="node"><b>2 Claim analysis</b><span>Rule type, amount, limit, date, conditions</span></div>
+      <div class="node"><b>3 Temporal evidence checker</b><span>Applicable version; compare facts and scope</span></div>
+      <div class="node"><b>4 Result generator</b><span>Verdict, dated source and explanation from fixed templates</span></div></div>
+    <div class="col"><span class="tag">DATA</span>
+      <div class="node"><b>Official version store</b><span>Source text, effective period, scheme, scope, URL</span></div>
+      <div class="node"><b>Evaluation dataset</b><span>Reviewed claims, dates, expected labels, error types</span></div>
+      <div class="node"><b>Evaluation notebook</b><span>Baselines, confusion matrix, error analysis</span></div></div>
+  </div>
+  <div class="stack">
+    <div><b>Python, Colab</b><span>Pipeline and experiments</span></div>
+    <div><b>pandas, scikit-learn</b><span>Metrics and annotator agreement</span></div>
+    <div><b>Hugging Face</b><span>Pretrained NLI baseline</span></div>
+    <div><b>FastAPI, Streamlit</b><span>Service and demo page</span></div>
+    <div><b>React Native (Expo)</b><span>Mobile app</span></div>
+    <div><b>IndicTrans2</b><span>Hindi and Kannada question to English</span></div>
+    <div><b>PostgreSQL / Supabase</b><span>Storage, later</span></div>
+    <div><b>Git</b><span>Version control</span></div>
+  </div>
+</div></section>
+<section id="data"><div class="wrap">
+  <div class="head"><p class="eyebrow">Dataset</p><h2>Dated official sources, labelled by hand</h2>
+  <p>Sources are dated PIB releases, ministry notifications and official scheme pages. Each version record holds scheme, rule, source URL, publication date, effective dates and conditions. Each claim record holds claim text, reference date, applicable evidence, label and change type.</p></div>
+  <div class="two">
+    <div><div class="tbl"><table><thead><tr><th>Claim</th><th>Question date</th><th>Label</th></tr></thead><tbody>
+      <tr><td>Subsidy is Rs 300 per 14.2 kg cylinder</td><td class="mono">2025-12-01</td><td><span class="pill current">CURRENT</span></td></tr>
+      <tr><td>Up to 12 refills a year</td><td class="mono">2025-12-01</td><td><span class="pill outdated">OUTDATED</span></td></tr>
+      <tr><td>Up to 9 refills a year</td><td class="mono">2025-12-01</td><td><span class="pill current">CURRENT</span></td></tr></tbody></table></div>
+      <p class="small" style="margin-top:8px">Example rows: PM Ujjwala Yojana, question date in FY 2025-26.</p></div>
+    <div class="panel"><h3>Why claim by claim</h3><p style="color:var(--muted)">One answer can hold current and outdated claims, so each statement is labelled on its own: CURRENT, OUTDATED or UNSURE (manual review required).</p>
+      <p class="eyebrow" style="margin-top:20px">Error categories to evaluate</p>
+      <div class="cats"><span>Changed amount or limit</span><span>Expired approval</span><span>Different eligibility or region</span><span>Ambiguous effective date</span></div></div>
+  </div>
+  <p class="small" style="margin-top:16px">Pilot target: one verified scheme history first, then expand after validation. Dataset collection is in progress.</p>
+</div></section>
+<section id="related" class="alt"><div class="wrap">
+  <div class="head"><p class="eyebrow">Literature survey</p><h2>Related work and what remains</h2></div>
+  <div class="tbl"><table><thead><tr><th>Study / area</th><th>What it addresses</th><th>What remains for this project</th></tr></thead><tbody>
+    <tr><td>Stale-Document Poisoning (2026)</td><td>Old retrieved evidence can change an otherwise correct answer.</td><td>Focuses on answer-level failures, not per-claim scheme verdicts.</td></tr>
+    <tr><td>Asking For An Old Friend (2026)</td><td>Tests time-sensitive questions using versions of German statutes.</td><td>Different domain; not an Indian scheme claim benchmark.</td></tr>
+    <tr><td>LedgerRAG (2026)</td><td>Tracks individual claims, evidence, conflicts and temporal validity.</td><td>Closest related approach; scheme-specific evaluation still needed.</td></tr>
+    <tr><td>NuggetIndex (2026)</td><td>Manages atomic facts and filters deprecated information.</td><td>Mainly retrieval and index maintenance, not scheme-rule verdicts.</td></tr>
+    <tr><td>VersionRAG (2025)</td><td>Uses document version history for technical-document questions.</td><td>Does not evaluate dated Indian welfare scheme claims.</td></tr>
+    <tr><td>IndicXNLI (2022)</td><td>Multilingual inference data, including Hindi and Kannada.</td><td>Language inference alone does not establish rule validity.</td></tr></tbody></table></div>
+</div></section>
+<section id="gap"><div class="wrap">
+  <div class="head"><p class="eyebrow">Research gap</p><h2>What this project adds</h2></div>
+  <div class="gaps">
+    <div class="gap"><span class="eyebrow">1 · Temporal claim verification</span><h3>Per-claim verdicts for scheme rules</h3><p>Related work handles stale retrieval and versioning, but the reviewed evaluations do not test per-claim verdicts for Indian scheme rules.</p></div>
+    <div class="gap"><span class="eyebrow">2 · Indian scheme benchmark</span><h3>A dated, officially sourced set</h3><p>The reviewed datasets do not provide a dated benchmark of changes to Indian welfare scheme rules.</p></div>
+    <div class="gap"><span class="eyebrow">3 · Rule-change analysis</span><h3>Errors by kind of change</h3><p>Errors are tested separately for changes in amounts, limits, validity periods and eligibility conditions.</p></div>
+    <div class="gap"><span class="eyebrow">4 · Multilingual consistency</span><h3>Same claim, same verdict</h3><p>The same dated claim is compared across English, Hindi and Kannada.</p></div>
+  </div>
+  <p class="contrib"><b>Contribution:</b> an official-source claim benchmark and an evaluation of date-aware verification. It does not claim to invent temporal RAG.</p>
+
+  <div class="head" style="margin-top:56px"><p class="eyebrow">Objectives</p><h2>What the project sets out to do</h2>
+  <p><b>Aim:</b> design and evaluate a date-aware, evidence-linked checker for factual claims about changing Indian government scheme rules.</p></div>
+  <ol class="obj">
+    <li>Begin with one official scheme history and manually checked sample claims.</li>
+    <li>Identify claim type, scheme, reference date and relevant conditions.</li>
+    <li>Implement a rule-based date-aware pilot; compare with NLI if time permits.</li>
+    <li>Check claims against applicable rule versions; return current, outdated or unsure.</li>
+    <li>Evaluate predictions after labelled examples are collected.</li>
+    <li>Develop a Streamlit pilot with dated source links.</li>
+    <li>Extend to Hindi and Kannada and a mobile interface if feasible.</li>
+    <li>Expand the dataset and prepare a research paper after evaluation.</li>
+  </ol>
+</div></section>
+<section id="status" class="alt"><div class="wrap">
+  <div class="head"><p class="eyebrow">Where the project stands</p><h2>Pilot status and limits</h2>
+  <p>No experimental results are claimed. The sample is deliberately small and is not representative of all schemes.</p></div>
+  <div class="status">
+    <div class="panel"><h3>Built</h3><ul><li>Version-aware checker, FastAPI service and tests</li><li>Streamlit page and mobile app code</li><li>Baselines notebook (B1 to B3)</li><li>Verdicts in English, Hindi and Kannada from fixed templates</li></ul></div>
+    <div class="panel"><h3>Still to do</h3><ul><li>Check every pilot date and sentence against the official page</li><li>Collect and hand-label 8 to 10 scheme histories and about 150 claims</li><li>Native-speaker review of Hindi and Kannada lines</li><li>Run baselines on the real data and report counts with intervals</li></ul></div>
+  </div>
+  <p class="small" style="margin-top:20px"><b>Known limits of the rule checker:</b> a number can match the wrong context; negation and paraphrase are not handled; unchanged values can look outdated if a claim mixes facts. This site gives no eligibility, legal or financial advice.</p>
+</div></section>
+</div>
+</main>
+
+<footer><div class="wrap"><span>SchemeCheck · Swathi P R (SCA25MCA141) · Guide: Dr. Senthil, Dean, DSU</span><span>School of Computer Applications, DSU · Course 25MCA5204 Minor Project</span></div></footer>
+
+<script>
+/* ---------- data (single source: tools/seed_data.py). Dates marked VERIFY in notes are placeholders. ---------- */
+const SEED={"versions": [{"chain": "C01", "scheme": "PM Ujjwala Yojana", "rule": "LPG subsidy", "no": 1, "from": "2022-05-01", "text": "Rs 200 per cylinder subsidy for up to 12 refills a year", "src": "", "srcDate": "", "notes": "VERIFY: exact day of May 2022; add official source URL; save PDF in sources/", "exact": "VERIFY: copy exact sentence from the official page", "status": "unverified"}, {"chain": "C01", "scheme": "PM Ujjwala Yojana", "rule": "LPG subsidy", "no": 2, "from": "2023-10-01", "text": "Rs 300 per cylinder subsidy for up to 12 refills a year", "src": "", "srcDate": "", "notes": "VERIFY: exact day of Oct 2023; add official source URL; save PDF in sources/", "exact": "VERIFY: copy exact sentence from the official page", "status": "unverified"}, {"chain": "C01", "scheme": "PM Ujjwala Yojana", "rule": "LPG subsidy", "no": 3, "from": "2025-04-01", "text": "Rs 300 per cylinder subsidy for up to 9 refills a year", "src": "https://pib.gov.in/PressReleasePage.aspx?PRID=2154132", "srcDate": "2025-08-08", "notes": "Verified 2026-12-07 on PIB (Ministry of Petroleum & Natural Gas, posted 08 Aug 2025). The spec's PRID 2154117 was not confirmed; PRID 2154132 is the release that carries these sentences. Covers FY 2025-26 only; start day 1 Apr 2025 is the FY start, not stated in the release.", "exact": "has approved the targeted subsidy of Rs.300 per 14.2 kg cylinder ... for up to 9 refills per year (and proportionately pro-rated for 5 kg cylinder) ... during FY 2025-26 at an expenditure of Rs 12,000 crore", "status": "verified"}, {"chain": "C01", "scheme": "PM Ujjwala Yojana", "rule": "LPG subsidy", "no": 4, "from": "2026-04-01", "text": "Rs 300 per cylinder subsidy for up to 4 refills a year", "src": "", "srcDate": "", "notes": "UNCONFIRMED: reported by ThePrint (24 Jul 2026), India Bytes (9 Jun 2026) and a 1 Oct 2026 report of the Cabinet continuing the Rs 300 subsidy for FY 2026-27. Effective date 1 Apr 2026 is assumed from FY 2026-27. Find the official Cabinet/PIB release before relying on this version.", "exact": "News only: Lok Sabha written reply by MoS Suresh Gopi reported by ThePrint on 24 Jul 2026: targeted subsidy support for up to four refills annually. No official PIB or Cabinet document found.", "status": "unconfirmed"}, {"chain": "C02", "scheme": "PM SVANidhi", "rule": "Street vendor loan tranches", "no": 1, "from": "2022-04-01", "text": "Tranche 1 loan Rs 10000, tranche 2 loan Rs 20000, tranche 3 loan Rs 50000, lending period until December 2024", "src": "https://www.pmindia.gov.in/en/news_updates/cabinet-approves-restructuring-extension-of-lending-period-beyond-31-12-2024-of-pm-street-vendors-atmanirbhar-nidhi-pm-svanidhi-scheme/", "srcDate": "2025-08-27", "notes": "Old amounts and the 31 Dec 2024 end date confirmed from the Aug 2025 Cabinet page (the 'from' values and the title 'beyond 31-12-2024'). VERIFY: the start date of this version.", "exact": "first tranche loans increased up to ₹15,000 (from ₹10,000) ... second tranche loans increased up to ₹25,000 (from ₹20,000) ... third tranche remains unchanged at ₹50,000", "status": "partial"}, {"chain": "C02", "scheme": "PM SVANidhi", "rule": "Street vendor loan tranches", "no": 2, "from": "2025-08-27", "text": "Tranche 1 loan Rs 15000, tranche 2 loan Rs 25000, tranche 3 loan Rs 50000, lending period until March 2030", "src": "https://www.pmindia.gov.in/en/news_updates/cabinet-approves-restructuring-extension-of-lending-period-beyond-31-12-2024-of-pm-street-vendors-atmanirbhar-nidhi-pm-svanidhi-scheme/", "srcDate": "2025-08-27", "notes": "Verified 2026-12-07 on pmindia.gov.in (dated 27 Aug 2025). 27 Aug 2025 is the Cabinet decision date; the effective date in the scheme guidelines may differ.", "exact": "first tranche loans increased up to ₹15,000 (from ₹10,000) ... second tranche loans increased up to ₹25,000 (from ₹20,000) ... the third tranche remains unchanged at ₹50,000 ... The lending period has now been extended until March 31, 2030.", "status": "verified"}, {"chain": "C03", "scheme": "Unified Pension Scheme", "rule": "Assured pension", "no": 1, "from": "2025-04-01", "text": "Assured pension is 50% of average basic pay of the last 12 months for 25 years of qualifying service, proportionate down to 10 years, offered alongside NPS", "src": "https://pfrda.org.in/web/pfrda/schemes/national-pension-system/unified-pension-scheme", "srcDate": "", "notes": "Verified 2026-12-07 on the PFRDA UPS page. Page gives no publication date. Before 1 Apr 2025 no version is in force. 'Offered alongside NPS' is from the spec, not that page.", "exact": "Assured Payout, at the rate of 50% of last 12 monthly average basic pay, immediately prior to superannuation. ... payable after a minimum 25 years of qualifying service. ... Proportionate payout: Between 10 and 25 years of service. ... effective 1st April 2025", "status": "verified"}, {"chain": "C04", "scheme": "Ayushman Bharat PM-JAY", "rule": "Health cover", "no": 1, "from": "2018-09-23", "text": "Health cover Rs 5 lakh per family per year for the bottom 40% of families by income", "src": "https://nha.gov.in/img/resources/Press_Release.pdf", "srcDate": "", "notes": "Wording from the NHA press release (seen in a search snippet, 2026-12-07). VERIFY: start date 23 Sep 2018 is the scheme launch date from general knowledge, not checked in this session; the NHA release is undated here.", "exact": "AB PM-JAY ... provides health cover of Rs. 5 lakh per family per year for secondary and tertiary care hospitalization to 55 crore beneficiaries corresponding to 12.34 crore families constituting the bottom 40 per cent of India's population.", "status": "partial"}, {"chain": "C04", "scheme": "Ayushman Bharat PM-JAY", "rule": "Health cover", "no": 2, "from": "2024-09-11", "text": "Health cover Rs 5 lakh per family per year for the bottom 40% of families, and Rs 5 lakh per year for every senior citizen aged 70 years and above irrespective of income", "src": "https://www.pmindia.gov.in/en/news_updates/cabinet-approves-health-coverage-to-all-senior-citizens-of-the-age-70-years-and-above-irrespective-of-income-under-ayushman-bharat-pradhan-mantri-jan-arogya-yojana-ab-pm-jay/", "srcDate": "2024-09-11", "notes": "Rule text seen on the pmindia.gov.in Cabinet news update (2026-12-07). 11 Sep 2024 is the Cabinet approval date (confirmed by several reports); the actual rollout date was not checked.", "exact": "AB PM-JAY would now provide free healthcare coverage of Rs 5 lakh to all citizens of the age-group of 70 years and above across the country. ... all senior citizens of the age 70 years and above irrespective of their socio-economic status would be eligible", "status": "verified"}, {"chain": "C05", "scheme": "PM Mudra Yojana", "rule": "Maximum loan", "no": 1, "from": "2015-04-08", "text": "Maximum Mudra loan Rs 10 lakh per borrower", "src": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2069170", "srcDate": "2024-10-29", "notes": "Rs 10 lakh limit confirmed from the PIB release of 29 Oct 2024 ('from Rs 10 lakh'). VERIFY: 8 Apr 2015 is the scheme launch date (from a news report), the first version of the Rs 10 lakh limit may differ.", "exact": "The limit of Mudra loans ... from current Rs 10 lakh (Shishu up to Rs 50,000; Kishore up to Rs 5 lakh; Tarun up to Rs 10 lakh)", "status": "partial"}, {"chain": "C05", "scheme": "PM Mudra Yojana", "rule": "Maximum loan", "no": 2, "from": "2024-10-24", "text": "Maximum Mudra loan Rs 20 lakh per borrower (new Tarun Plus category for those who repaid an earlier Tarun loan)", "src": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2069170", "srcDate": "2024-10-29", "notes": "Verified 2026-12-07 on PIB (Ministry of Finance, 29 Oct 2024). PIB says effective 24 Oct 2024; some news reports say notified 25 Oct 2024.", "exact": "the finance minister announced an increase in the loan limit to Rs 20 lakh ... This new limit took effect on October 24, 2024. ... Tarun Plus: Rs. 10 lakh and up to Rs. 20 lakhs", "status": "verified"}, {"chain": "C06", "scheme": "Kisan Credit Card", "rule": "Collateral-free limit", "no": 1, "from": "2019-02-07", "text": "Banks waive collateral and margin for agricultural loans up to Rs 1.6 lakh per borrower", "src": "https://www.newsonair.gov.in/rbi-increases-collateral-free-agricultural-loan-limit-from-rs-1-6-to-rs-2-lakh", "srcDate": "2024-12-14", "notes": "UNCONFIRMED: old limit Rs 1.6 lakh taken from news reports of the Dec 2024 change. VERIFY: start date 7 Feb 2019 is from memory, not checked. Find the RBI circulars.", "exact": "The existing loan limit of Rs 1.6 lakh per borrower has been raised to Rs 2 lakh.", "status": "unconfirmed"}, {"chain": "C06", "scheme": "Kisan Credit Card", "rule": "Collateral-free limit", "no": 2, "from": "2025-01-01", "text": "Collateral-free agricultural loan limit is Rs 2 lakh per borrower", "src": "https://www.dailypioneer.com/2024/business/rbi-raises-collateral-free-agricultural-loan-limit-to-rs-2-lakh-to-aid-farmers.html", "srcDate": "2024-12-14", "notes": "UNCONFIRMED: PTI report (14 Dec 2024) and All India Radio; the RBI circular itself was not fetched.", "exact": "The Reserve Bank of India (RBI) has enhanced the collateral-free loan limit for farmers from Rs 1.6 lakh to Rs 2 lakh, effective January 1, 2025", "status": "unconfirmed"}, {"chain": "C06", "scheme": "Kisan Credit Card", "rule": "Collateral-free limit", "no": 3, "from": "2027-01-01", "text": "Collateral-free limit stays Rs 2 lakh per borrower; collateral may be waived up to Rs 3 lakh for crop or stock hypothecation with recovery tie-up; marginal farmers up to 1 hectare get a flexible limit of Rs 10000 to Rs 50000", "src": "https://upstox.com/news/personal-finance/financial-regulations/kisan-credit-card-rules-revised-rbi-issues-final-framework-for-all-banks/article-195696/", "srcDate": "2026-06-19", "notes": "UNCONFIRMED and FUTURE-DATED: final directions issued 19 Jun 2026 per news (Upstox, GKToday, Outlook Business). Not in force on 7 Dec 2026. RBI direction text not fetched.", "exact": "RBI Commercial Banks - Kisan Credit Card (KCC) Scheme Directions, 2026 ... will come into force from January 1, 2027. ... banks may waive collateral security for loans up to Rs 3 lakh", "status": "unconfirmed"}, {"chain": "C07", "scheme": "Sukanya Samriddhi Yojana", "rule": "Interest rate", "no": 1, "from": "2023-10-01", "text": "Interest rate 8.0% per annum", "src": "https://businesstoday.in/personal-finance/investment/story/small-savings-schemes-govt-hikes-sukanya-samriddhi-scheme-3-year-td-to-82-71-for-jan-march-2024-quarter-411308-2023-12-29", "srcDate": "2023-12-29", "notes": "UNCONFIRMED: from Business Today (29 Dec 2023). VERIFY: 1 Oct 2023 is the first quarter shown in that report; the 8.0% rate may have started earlier. Finance Ministry notification not fetched.", "exact": "Sukanya Samriddhi Account: 8.0 per cent (Oct-Dec 2023 quarter)", "status": "unconfirmed"}, {"chain": "C07", "scheme": "Sukanya Samriddhi Yojana", "rule": "Interest rate", "no": 2, "from": "2024-01-01", "text": "Interest rate 8.2% per annum", "src": "https://www.angelone.in/news/personal-finance/finance-minister-announces-small-savings-interest-rates-for-october-december-2026-quarter", "srcDate": "2026-10-01", "notes": "UNCONFIRMED: news reports (Business Today, Angel One). Rates are set every quarter: the rate for Jan-Mar 2027 has not been found, so this version should not be trusted for dates after 31 Dec 2026. One report says the hike came in Apr 2024, most say Jan 2024.", "exact": "the deposit under the Sukanya Samriddhi Yojana scheme will now fetch an interest rate of 8.2 per cent instead of 8 per cent (Jan-Mar 2024 quarter); unchanged since, incl. Oct-Dec 2026", "status": "unconfirmed"}, {"chain": "C08", "scheme": "PM-KISAN", "rule": "Annual income support", "no": 1, "from": "2018-12-01", "text": "Income support Rs 6000 per year per eligible farmer family, paid in three instalments of Rs 2000", "src": "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2024/jun/doc2024618342301.pdf", "srcDate": "2024-06-18", "notes": "Amount and instalment size confirmed on the PIB factsheet (18 Jun 2024). VERIFY: start date 1 Dec 2018 is from a secondary source (ClearTax); no change in amount found up to 23rd instalment news.", "exact": "a financial benefit of Rs 6,000/- per year is transferred in three equal instalments ... Rs. 6000/- per year in three equal instalments of Rs. 2000/- each, every four months.", "status": "partial"}, {"chain": "C09", "scheme": "Atal Pension Yojana", "rule": "Guaranteed pension", "no": 1, "from": "2015-05-09", "text": "Guaranteed minimum pension Rs 1000 to Rs 5000 per month from age 60, for subscribers aged 18 to 40", "src": "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2022/may/doc202251155001.pdf", "srcDate": "2022-05-01", "notes": "Rule confirmed on a PIB document (May 2022). VERIFY: launch date 9 May 2015 is from a secondary source (Byjus PDF); the PIB document date is approximate.", "exact": "Subscribers would receive the guaranteed minimum monthly pension of Rs. 1000 or Rs. 2000 or Rs. 3000 or Rs. 4000 or Rs. 5000 at the age of 60 years ... APY can be subscribed by any Indian citizen in the age group of 18-40 years having a bank account", "status": "partial"}], "claims": [{"id": "CL001", "chain": "C01", "text": "The subsidy is Rs 300 per cylinder", "type": "amount", "date": "2025-12-01", "gold": "current", "cause": "none", "notes": ""}, {"id": "CL002", "chain": "C01", "text": "Up to 9 refills a year are subsidised", "type": "limit", "date": "2025-12-01", "gold": "current", "cause": "none", "notes": ""}, {"id": "CL003", "chain": "C01", "text": "Up to 12 refills a year are subsidised", "type": "limit", "date": "2025-12-01", "gold": "outdated", "cause": "value replaced", "notes": "Example from spec section 1."}, {"id": "CL004", "chain": "C01", "text": "The subsidy is Rs 200 per cylinder", "type": "amount", "date": "2025-12-01", "gold": "outdated", "cause": "value replaced", "notes": ""}, {"id": "CL005", "chain": "C01", "text": "The subsidy is Rs 200 per cylinder", "type": "amount", "date": "2022-12-01", "gold": "current", "cause": "none", "notes": "Earlier date: old value was right then (recency-bias check)."}, {"id": "CL006", "chain": "C01", "text": "Up to 12 refills a year are subsidised", "type": "limit", "date": "2023-12-01", "gold": "current", "cause": "none", "notes": "Earlier date."}, {"id": "CL007", "chain": "C01", "text": "The subsidy is Rs 500 per cylinder", "type": "amount", "date": "2025-12-01", "gold": "unverifiable", "cause": "none", "notes": ""}, {"id": "CL008", "chain": "C01", "text": "Every household can claim the subsidy", "type": "eligibility", "date": "2025-12-01", "gold": "unverifiable", "cause": "none", "notes": "No number: checker v1 returns unsure."}, {"id": "CL009", "chain": "C02", "text": "The first loan is Rs 15,000", "type": "amount", "date": "2025-12-01", "gold": "current", "cause": "none", "notes": ""}, {"id": "CL010", "chain": "C02", "text": "The first loan is Rs 10,000", "type": "amount", "date": "2025-12-01", "gold": "outdated", "cause": "value replaced", "notes": ""}, {"id": "CL011", "chain": "C02", "text": "The second loan is Rs 25,000", "type": "amount", "date": "2025-12-01", "gold": "current", "cause": "none", "notes": ""}, {"id": "CL012", "chain": "C02", "text": "The second loan is Rs 20,000", "type": "amount", "date": "2025-12-01", "gold": "outdated", "cause": "value replaced", "notes": ""}, {"id": "CL013", "chain": "C02", "text": "The third loan is Rs 50,000", "type": "amount", "date": "2025-12-01", "gold": "current", "cause": "none", "notes": "Control: unchanged value."}, {"id": "CL014", "chain": "C02", "text": "Loans can be taken until March 2030", "type": "date", "date": "2025-12-01", "gold": "current", "cause": "none", "notes": ""}, {"id": "CL015", "chain": "C02", "text": "Loans can be taken until December 2024", "type": "date", "date": "2025-12-01", "gold": "outdated", "cause": "approval expired", "notes": ""}, {"id": "CL016", "chain": "C02", "text": "The first loan is Rs 10,000", "type": "amount", "date": "2023-06-01", "gold": "current", "cause": "none", "notes": "Earlier date."}, {"id": "CL017", "chain": "C02", "text": "The first loan is Rs 12,000", "type": "amount", "date": "2025-12-01", "gold": "unverifiable", "cause": "none", "notes": ""}, {"id": "CL018", "chain": "C03", "text": "The assured pension is 50% of average basic pay", "type": "amount", "date": "2025-12-01", "gold": "current", "cause": "none", "notes": ""}, {"id": "CL019", "chain": "C03", "text": "Pension needs 25 years of qualifying service", "type": "limit", "date": "2025-12-01", "gold": "current", "cause": "none", "notes": ""}, {"id": "CL020", "chain": "C03", "text": "The pension is proportionate down to 10 years of service", "type": "limit", "date": "2025-12-01", "gold": "current", "cause": "none", "notes": ""}, {"id": "CL021", "chain": "C03", "text": "The pension is 50% of average basic pay", "type": "amount", "date": "2024-12-01", "gold": "unverifiable", "cause": "none", "notes": "Approved Aug 2024, effective Apr 2025: no version in force yet."}, {"id": "CL023", "chain": "C01", "text": "Up to 4 refills a year are subsidised", "type": "limit", "date": "2026-12-01", "gold": "current", "cause": "none", "notes": "Depends on UNCONFIRMED version 4 (news reports only)."}, {"id": "CL024", "chain": "C01", "text": "Up to 9 refills a year are subsidised", "type": "limit", "date": "2026-12-01", "gold": "outdated", "cause": "value replaced", "notes": "Depends on UNCONFIRMED version 4 (news reports only)."}, {"id": "CL022", "chain": "C03", "text": "The pension is 40% of average basic pay", "type": "amount", "date": "2025-12-01", "gold": "unverifiable", "cause": "none", "notes": ""}, {"id": "CL025", "chain": "C04", "text": "Senior citizens aged 70 and above get Rs 5 lakh cover", "type": "limit", "date": "2025-12-01", "gold": "current", "cause": "none", "notes": ""}, {"id": "CL026", "chain": "C04", "text": "The cover is Rs 5 lakh per family per year", "type": "amount", "date": "2025-12-01", "gold": "current", "cause": "none", "notes": "Control: unchanged value."}, {"id": "CL027", "chain": "C04", "text": "The cover is Rs 10 lakh per family per year", "type": "amount", "date": "2025-12-01", "gold": "unverifiable", "cause": "none", "notes": ""}, {"id": "CL028", "chain": "C05", "text": "The Mudra loan limit is Rs 20 lakh", "type": "amount", "date": "2025-12-01", "gold": "current", "cause": "none", "notes": ""}, {"id": "CL029", "chain": "C05", "text": "The Mudra loan limit is Rs 10 lakh", "type": "amount", "date": "2025-12-01", "gold": "outdated", "cause": "value replaced", "notes": ""}, {"id": "CL030", "chain": "C05", "text": "The Mudra loan limit is Rs 10 lakh", "type": "amount", "date": "2023-12-01", "gold": "current", "cause": "none", "notes": "Earlier date."}, {"id": "CL031", "chain": "C06", "text": "Collateral-free farm loans are allowed up to Rs 2 lakh", "type": "amount", "date": "2025-12-01", "gold": "current", "cause": "none", "notes": "Depends on UNCONFIRMED versions (news only)."}, {"id": "CL032", "chain": "C06", "text": "Collateral-free farm loans are allowed up to Rs 1.6 lakh", "type": "amount", "date": "2025-12-01", "gold": "outdated", "cause": "value replaced", "notes": "Depends on UNCONFIRMED versions (news only)."}, {"id": "CL033", "chain": "C07", "text": "The Sukanya Samriddhi interest rate is 8.2%", "type": "amount", "date": "2025-12-01", "gold": "current", "cause": "none", "notes": "Depends on UNCONFIRMED versions (news only)."}, {"id": "CL034", "chain": "C07", "text": "The Sukanya Samriddhi interest rate is 8%", "type": "amount", "date": "2025-12-01", "gold": "outdated", "cause": "value replaced", "notes": "Depends on UNCONFIRMED versions (news only)."}, {"id": "CL035", "chain": "C08", "text": "PM-KISAN pays Rs 6,000 a year", "type": "amount", "date": "2025-12-01", "gold": "current", "cause": "none", "notes": ""}, {"id": "CL036", "chain": "C08", "text": "Each PM-KISAN instalment is Rs 2,000", "type": "amount", "date": "2025-12-01", "gold": "current", "cause": "none", "notes": ""}, {"id": "CL037", "chain": "C08", "text": "PM-KISAN pays Rs 12,000 a year", "type": "amount", "date": "2025-12-01", "gold": "unverifiable", "cause": "none", "notes": ""}, {"id": "CL038", "chain": "C09", "text": "Atal Pension Yojana gives up to Rs 5,000 pension a month", "type": "amount", "date": "2025-12-01", "gold": "current", "cause": "none", "notes": ""}, {"id": "CL039", "chain": "C09", "text": "Atal Pension Yojana is for ages 18 to 40", "type": "limit", "date": "2025-12-01", "gold": "current", "cause": "none", "notes": ""}]};
+let CH={},CIDS=[],UC=[],UV=[],user=[];
+const LS_C='schemecheck_user_chains',LS_V='schemecheck_user_versions',LS='schemecheck_user_claims';
+const load=k=>{try{const x=JSON.parse(localStorage.getItem(k)||'[]');return Array.isArray(x)?x:[]}catch(e){return[]}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+UC=load(LS_C);UV=load(LS_V);user=load(LS);
+const okUrl=u=>!u||/^https?:\/\//i.test(u);
+function buildCH(){
+  CH={};
+  SEED.versions.forEach(v=>{(CH[v.chain]=CH[v.chain]||{id:v.chain,scheme:v.scheme,rule:v.rule,mine:false,versions:[]}).versions.push({...v})});
+  UC.forEach(c=>{CH[c.id]={id:c.id,scheme:c.scheme,rule:c.rule,mine:true,versions:[]}});
+  UV.forEach(v=>{if(CH[v.chain])CH[v.chain].versions.push({...v,notes:'Added by you. Verify against the official source.'})});
+  Object.values(CH).forEach(c=>{c.versions.sort((a,b)=>a.from<b.from?-1:1);c.versions.forEach((v,i,a)=>{v.no=i+1;v.to=a[i+1]?iso(new Date(Date.parse(a[i+1].from)-864e5)):null})});
+  CIDS=Object.keys(CH).filter(c=>CH[c].versions.length);
+}
+function iso(d){return d.toISOString().slice(0,10)}
+buildCH();
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+const T={
+ labels:{current:{en:'CURRENT',hi:'वर्तमान',kn:'ಪ್ರಸ್ತುತ'},outdated:{en:'OUTDATED',hi:'पुराना',kn:'ಹಳೆಯದು'},unsure:{en:'UNSURE',hi:'अनिश्चित',kn:'ಖಚಿತವಿಲ್ಲ'}},
+ msg:{
+  current:{en:'This claim matches the rule in force on {date}: {new_text}.',hi:'यह दावा {date} को लागू नियम से मेल खाता है: {new_text}।',kn:'ಈ ಹೇಳಿಕೆ {date} ರಂದು ಜಾರಿಯಲ್ಲಿದ್ದ ನಿಯಮಕ್ಕೆ ಹೊಂದುತ್ತದೆ: {new_text}.'},
+  outdated:{en:'This claim matches an older rule ({old_from}: {old_text}). The rule in force on {date} is: {new_text}.',hi:'यह दावा पुराने नियम ({old_from}: {old_text}) से मेल खाता है। {date} को लागू नियम है: {new_text}।',kn:'ಈ ಹೇಳಿಕೆ ಹಳೆಯ ನಿಯಮಕ್ಕೆ ({old_from}: {old_text}) ಹೊಂದುತ್ತದೆ. {date} ರಂದು ಜಾರಿಯಲ್ಲಿದ್ದ ನಿಯಮ: {new_text}.'},
+  unsure_no_version:{en:'No official version is recorded as in force on {date}, so this claim cannot be checked.',hi:'{date} को लागू कोई आधिकारिक संस्करण दर्ज नहीं है, इसलिए इस दावे की जाँच नहीं हो सकती।',kn:'{date} ರಂದು ಜಾರಿಯಲ್ಲಿದ್ದ ಯಾವುದೇ ಅಧಿಕೃತ ಆವೃತ್ತಿ ದಾಖಲಾಗಿಲ್ಲ, ಆದ್ದರಿಂದ ಈ ಹೇಳಿಕೆಯನ್ನು ಪರಿಶೀಲಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.'},
+  unsure_no_numbers:{en:'This claim has no number to compare, so it cannot be checked. Rule in force on {date}: {new_text}.',hi:'इस दावे में तुलना के लिए कोई संख्या नहीं है, इसलिए जाँच नहीं हो सकती। {date} को लागू नियम: {new_text}।',kn:'ಈ ಹೇಳಿಕೆಯಲ್ಲಿ ಹೋಲಿಸಲು ಯಾವುದೇ ಸಂಖ್ಯೆ ಇಲ್ಲ, ಆದ್ದರಿಂದ ಪರಿಶೀಲಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ. {date} ರಂದು ಜಾರಿಯಲ್ಲಿದ್ದ ನಿಯಮ: {new_text}.'},
+  unsure_no_match:{en:'The documents neither support nor contradict this claim. Rule in force on {date}: {new_text}.',hi:'दस्तावेज़ इस दावे का न समर्थन करते हैं न खंडन। {date} को लागू नियम: {new_text}।',kn:'ದಾಖಲೆಗಳು ಈ ಹೇಳಿಕೆಯನ್ನು ಬೆಂಬಲಿಸುವುದಿಲ್ಲ ಅಥವಾ ವಿರೋಧಿಸುವುದಿಲ್ಲ. {date} ರಂದು ಜಾರಿಯಲ್ಲಿದ್ದ ನಿಯಮ: {new_text}.'}},
+ ui:{
+  scheme:{en:'Scheme',hi:'योजना',kn:'ಯೋಜನೆ'},claim:{en:'Claim',hi:'दावा',kn:'ಹೇಳಿಕೆ'},
+  date:{en:'Question date (YYYY-MM-DD)',hi:'प्रश्न की तारीख (YYYY-MM-DD)',kn:'ಪ್ರಶ್ನೆಯ ದಿನಾಂಕ (YYYY-MM-DD)'},
+  check:{en:'Check',hi:'जाँचें',kn:'ಪರಿಶೀಲಿಸಿ'},
+  older:{en:'Older version',hi:'पुराना संस्करण',kn:'ಹಳೆಯ ಆವೃತ್ತಿ'},inforce:{en:'Version in force',hi:'लागू संस्करण',kn:'ಜಾರಿಯಲ್ಲಿರುವ ಆವೃತ್ತಿ'},
+  nosrc:{en:'Official URL not recorded yet for this version.',hi:'इस संस्करण का आधिकारिक URL अभी दर्ज नहीं है।',kn:'ಈ ಆವೃತ್ತಿಯ ಅಧಿಕೃತ URL ಇನ್ನೂ ದಾಖಲಾಗಿಲ್ಲ.'},
+  baddate:{en:'Enter the date as YYYY-MM-DD, for example 2025-12-01.',hi:'तारीख YYYY-MM-DD रूप में लिखें, जैसे 2025-12-01।',kn:'ದಿನಾಂಕವನ್ನು YYYY-MM-DD ರೂಪದಲ್ಲಿ ನಮೂದಿಸಿ, ಉದಾ. 2025-12-01.'},
+  draft:{en:'',hi:'मसौदा: हिन्दी पंक्तियों की अभी किसी देशीय वक्ता ने समीक्षा नहीं की है।',kn:'ಕರಡು: ಕನ್ನಡ ಸಾಲುಗಳನ್ನು ಇನ್ನೂ ಸ್ಥಳೀಯ ಭಾಷಿಕರು ಪರಿಶೀಲಿಸಿಲ್ಲ.'}}
+};
+const REASON={current:'Every number and date in the claim appears in the version in force on the question date.',outdated:'Every number and date appears in an older version but not in the version in force.',unsure_no_version:'No version is recorded as in force on the question date.',unsure_no_numbers:'The claim has no number or date to compare (rule-based checker v1).',unsure_no_match:"The claim's numbers match no recorded version."};
+
+/* ---------- checker (same steps as api/verifier.py) ---------- */
+const DIG={};'०१२३४५६७८९'.split('').forEach((c,i)=>DIG[c]=i);'೦೧೨೩೪೫೬೭೮೯'.split('').forEach((c,i)=>DIG[c]=i);
+const normDigits=s=>[...s].map(c=>c in DIG?String(DIG[c]):c).join('');
+const MN={jan:1,january:1,feb:2,february:2,mar:3,march:3,apr:4,april:4,may:5,jun:6,june:6,jul:7,july:7,aug:8,august:8,sep:9,sept:9,september:9,oct:10,october:10,nov:11,november:11,dec:12,december:12};
+const M='jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec|january|february|march|april|june|july|august|september|october|november|december';
+const DMY=new RegExp('\\b\\d{1,2}\\s+('+M+')\\.?,?\\s+(\\d{4})\\b','gi'),MDY=new RegExp('\\b('+M+')\\.?\\s+\\d{1,2},?\\s+(\\d{4})\\b','gi'),MY=new RegExp('\\b('+M+')\\.?\\s+(\\d{4})\\b','gi'),ISO=/\b(\d{4})-(\d{1,2})-\d{1,2}\b/g;
+const DATE_RX=[/\b\d{4}-\d{1,2}-\d{1,2}\b/g,/\b\d{1,2}[/.]\d{1,2}[/.]\d{2,4}\b/g,new RegExp('\\b\\d{1,2}\\s+(?:'+M+')\\.?,?\\s+\\d{4}\\b','gi'),new RegExp('\\b(?:'+M+')\\.?\\s+\\d{1,2},?\\s+\\d{4}\\b','gi'),new RegExp('\\b(?:'+M+')\\.?\\s+\\d{4}\\b','gi'),/\b(?:FY|F\.Y\.)\s*\d{4}(?:\s*[-–]\s*\d{2,4})?\b/gi,/\b\d{4}\s*[-–]\s*\d{2}\b/g];
+function facts(text){
+  let t=normDigits(text||'');const toks=[];
+  const pad=n=>String(n).padStart(2,'0');
+  t=t.replace(DMY,(_,m,y)=>{toks.push('D:'+y+'-'+pad(MN[m.toLowerCase()]));return ' '});
+  t=t.replace(MDY,(_,m,y)=>{toks.push('D:'+y+'-'+pad(MN[m.toLowerCase()]));return ' '});
+  t=t.replace(ISO,(_,y,m)=>{toks.push('D:'+y+'-'+pad(m));return ' '});
+  t=t.replace(MY,(_,m,y)=>{toks.push('D:'+y+'-'+pad(MN[m.toLowerCase()]));return ' '});
+  DATE_RX.forEach(r=>t=t.replace(r,' '));
+  return (t.match(/\d+(?:,\d+)*(?:\.\d+)?/g)||[]).map(x=>Number(x.replace(/,/g,''))).concat(toks);
+}
+const inForce=(c,d)=>CH[c].versions.filter(v=>v.from<=d).pop()||null;
+const has=(n,v)=>{const h=facts(v.text);return n.every(x=>h.includes(x))};
+function verify(cid,claim,d){
+  const vs=CH[cid].versions;let n=facts(claim);
+  if(!vs.some(v=>facts(v.text).some(f=>typeof f==='string')))n=n.filter(f=>typeof f!=='string');
+  const f=inForce(cid,d);
+  if(!f)return{v:'unsure',reason:'unsure_no_version',f:null,older:null,n};
+  if(!n.length)return{v:'unsure',reason:'unsure_no_numbers',f,older:null,n};
+  if(has(n,f))return{v:'current',reason:'current',f,older:null,n};
+  const older=vs.filter(v=>v.from<f.from).reverse().find(v=>has(n,v));
+  if(older)return{v:'outdated',reason:'outdated',f,older,n};
+  return{v:'unsure',reason:'unsure_no_match',f,older:null,n};
+}
+/* date-blind comparison: any version supports the claim -> current */
+function blind(cid,claim){
+  const vs=CH[cid].versions;let n=facts(claim);
+  if(!vs.some(v=>facts(v.text).some(f=>typeof f==='string')))n=n.filter(f=>typeof f!=='string');
+  return n.length&&vs.some(v=>has(n,v))?'current':'unsure';
+}
+const fill=(s,o)=>s.replace(/\{(\w+)\}/g,(_,k)=>o[k]??'');
+const goldOf=g=>g==='unverifiable'?'unsure':g;
+const pill=v=>`<span class="pill ${v}">${v.toUpperCase()}</span>`;
+
+/* ---------- routing ---------- */
+const ROUTES=['home','check','timeline','evaluate','mydata','about'];
+function route(){
+  const h=location.hash.slice(1),r=ROUTES.includes(h)?h:'home';
+  document.querySelectorAll('[data-view]').forEach(e=>e.hidden=e.dataset.view!==r);
+  document.querySelectorAll('nav.links a').forEach(a=>a.dataset.r===r?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  window.scrollTo(0,0);
+}
+addEventListener('hashchange',route);
+
+/* ---------- check view ---------- */
+let lang='en',cur=CIDS[0];
+const claimsOf=c=>[...SEED.claims,...user].filter(x=>x.chain===c);
+function verCard(k,v){
+  const warn=v.status==='unconfirmed'?'<p class="draftnote" style="margin-top:6px">Not confirmed from an official notice yet (news reports only).</p>':'';
+  const src=v.src?`<a href="${esc(v.src)}" target="_blank" rel="noopener">${esc(v.src)}</a> <span class="small">(${v.srcDate})</span>`:`<span class="small">${T.ui.nosrc[lang]}</span>`;
+  return `<div class="ver"><div class="k">${k}</div><b class="mono">v${v.no} · ${v.from} → ${v.to||'…'}</b><p>${esc(v.text)}</p><p>${src}</p>${warn}</div>`;
+}
+const MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const factLabel=f=>typeof f==='string'?MON[+f.slice(7)-1]+' '+f.slice(2,6):Number(f).toLocaleString('en-IN');
+function factTable(cid,r){
+  const vs=CH[cid].versions;if(!r.n.length)return'';
+  return `<div class="tbl"><table class="ftab"><thead><tr><th>In your claim</th>${vs.map(v=>`<th class="${r.f&&r.f.no===v.no?'now':''}">v${v.no}${r.f&&r.f.no===v.no?' · in force':''}</th>`).join('')}</tr></thead><tbody>`+
+   r.n.map(x=>`<tr><td><b>${esc(factLabel(x))}</b></td>${vs.map(v=>has([x],v)?'<td class="y">✓ found</td>':'<td class="n">✗ no</td>').join('')}</tr>`).join('')+'</tbody></table></div>';
+}
+function strip(cid,claim,qd){
+  const vs=CH[cid].versions,day=864e5,t=s=>Date.parse(s),first=t(vs[0].from),last=t(vs[vs.length-1].from);
+  const a=first-180*day,z=Math.max(last,t(qd),Date.now())+365*day,span=z-a;
+  const segs=[{from:a,to:first,v:'unsure'}].concat(vs.map((v,i)=>({from:t(v.from),to:vs[i+1]?t(vs[i+1].from):z,v:verify(cid,claim,v.from).v,no:v.no})));
+  const w=g=>(g.to-g.from)/span*100,pos=ms=>Math.min(99.5,Math.max(0,(ms-a)/span*100));
+  return `<div><p class="small">Verdict for this claim, by question date</p><div class="strip" role="img" aria-label="Verdict by date: ${segs.map(g=>(g.no?'from v'+g.no:'before first version')+' '+g.v).join(', ')}">`+
+   segs.map(g=>`<div class="${g.v}" style="width:${w(g)}%" title="${g.no?'From version '+g.no:'Before the first version'}: ${g.v}">${w(g)>13?g.v.toUpperCase():g.v[0].toUpperCase()}</div>`).join('')+
+   `<span class="mk" style="left:${pos(t(qd))}%" title="Question date ${qd}"></span></div><div class="ticks">`+vs.map(v=>`<span style="left:${pos(t(v.from))}%">${v.from.slice(0,7)}</span>`).join('')+`</div></div>`;
+}
+function run(live){
+  const d=$('qdate').value.trim();$('formErr').textContent='';
+  if(live&&!/^\d{4}-\d{2}-\d{2}$/.test(d))return;
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||isNaN(Date.parse(d))){$('formErr').textContent=T.ui.baddate[lang];return}
+  if(!cur||!CH[cur]){$('out').innerHTML='<p class="small">Add a scheme in My data first.</p>';return}
+  const r=verify(cur,$('claim').value,d);
+  const msg=fill(T.msg[r.reason][lang],{date:d,new_text:r.f?r.f.text:'',old_text:r.older?r.older.text:'',old_from:r.older?r.older.from:''});
+  $('out').innerHTML=(lang!=='en'?`<p class="draftnote">${T.ui.draft[lang]}</p>`:'')+
+   `<div class="verdict ${r.v}"><span class="v">${T.labels[r.v][lang]}</span><span class="why">${r.v.toUpperCase()} · ${REASON[r.reason]}</span></div>`+
+   `<p class="msg">${esc(msg)}</p>`+((r.f&&r.f.status==='unconfirmed')||(r.older&&r.older.status==='unconfirmed')?'<p class="draftnote">This answer depends on a rule version that is not confirmed from an official notice yet. Treat it as a pointer to check, not as final.</p>':'')+factTable(cur,r)+strip(cur,$('claim').value,d)+(r.f?verCard(T.ui.inforce[lang],r.f):'')+(r.older?verCard(T.ui.older[lang],r.older):'')+
+   (r.n.length?'':'<p class="small">Nothing to compare yet. Add a number or a month and year to the claim.</p>');
+  liveSoon();
+}
+function renderJump(){
+  if(!cur||!CH[cur]){$('jump').innerHTML='';return}
+  $('jump').innerHTML='<span class="small">Jump to a rule start date:</span>'+CH[cur].versions.map(v=>`<button type="button" class="sm" data-d="${v.from}">v${v.no} · ${v.from}</button>`).join('');
+}
+$('jump').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('qdate').value=b.dataset.d;run(true)});
+let tmr;const later=()=>{clearTimeout(tmr);tmr=setTimeout(()=>run(true),120)};
+$('claim').addEventListener('input',later);$('qdate').addEventListener('input',later);$('qdate').addEventListener('change',later);
+$('todayBtn').addEventListener('click',()=>{$('qdate').value=iso(new Date());run(true)});
+function renderSchemeChips(){
+  $('schemeChips').innerHTML=CIDS.map(c=>`<button type="button" class="chip" data-c="${c}" aria-pressed="${c===cur}">${esc(CH[c].scheme)}</button>`).join('');
+}
+function setScheme(c,keepClaim){
+  cur=c;renderSchemeChips();renderJump();
+  const ex=claimsOf(c).slice(0,6);
+  $('examples').innerHTML=ex.length?'<span class="small" style="align-self:center">Examples:</span>'+ex.map(x=>`<button type="button" data-t="${esc(x.text)}" data-d="${esc(x.date)}">${esc(x.text)}${x.date!=='2025-12-01'?' · '+esc(x.date.slice(0,7)):''}</button>`).join('')+
+    (c==='C01'?`<button type="button" data-t="अधिकतम १२ रिफिल" data-d="2025-12-01">अधिकतम १२ रिफिल</button><button type="button" data-t="ಗರಿಷ್ಠ ೧೨ ರೀಫಿಲ್" data-d="2025-12-01">ಗರಿಷ್ಠ ೧೨ ರೀಫಿಲ್</button>`:''):'<span class="small">Type a claim that states one number or date from the rule.</span>';
+  if(!keepClaim){const x=ex[2]||ex[0];$('claim').value=x?x.text:'';if(x)$('qdate').value=x.date}
+  run();
+}
+function setLang(l){
+  lang=l;document.querySelectorAll('#langChips .chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===l));
+  $('lScheme').textContent=T.ui.scheme[l];$('lClaim').textContent=T.ui.claim[l];$('lDate').textContent=T.ui.date[l];$('go').textContent=T.ui.check[l];run();
+}
+$('schemeChips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)setScheme(b.dataset.c)});
+$('langChips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)setLang(b.dataset.l)});
+$('form').addEventListener('submit',e=>{e.preventDefault();run()});
+$('examples').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('claim').value=b.dataset.t;$('qdate').value=b.dataset.d;run()});
+setScheme(CIDS[0]);
+
+/* ---------- timeline view ---------- */
+const ST={verified:['ok','VERIFIED ON OFFICIAL PAGE'],partial:['','PARTLY VERIFIED'],unconfirmed:['bad','UNCONFIRMED · NEWS ONLY'],unverified:['','NOT YET VERIFIED']};
+const stBadge=v=>{const x=v.status?ST[v.status]:['','ADDED BY YOU'];return`<span class="badge ${x[0]}">${x[1]}</span>`};
+function renderTimeline(){
+  const today=iso(new Date());
+  $('tl').innerHTML=CIDS.map(c=>{const ch=CH[c],f=inForce(c,today);
+   return `<div class="panel"><div><p class="eyebrow">${c} · ${esc(ch.rule)}${ch.mine?' · YOURS':''}</p><h3>${esc(ch.scheme)}</h3></div><div class="vlist">`+
+   ch.versions.map(v=>`<div class="vrow${f&&f.no===v.no?' now':''}"><div class="when">${v.from}<small>to ${v.to||'now (open)'}${f&&f.no===v.no?' · in force today':''}</small></div>
+    <div><p>${esc(v.text)}</p><p class="small" style="margin-top:6px">${stBadge(v)}${v.src?`<a href="${esc(v.src)}" target="_blank" rel="noopener">official page</a>${v.srcDate?' ('+esc(v.srcDate)+')':''}`:'<span class="badge">NO OFFICIAL LINK YET</span>'}</p>
+    ${v.exact&&!/^VERIFY/.test(v.exact)?`<p class="wording">${esc(v.exact)}</p>`:''}
+    <p class="small" style="margin-top:4px">${esc(v.notes)}</p></div></div>`).join('')+`</div></div>`}).join('');
+}
+renderTimeline();
+
+/* ---------- live backend (official pages + latest news) ---------- */
+var API='',apiOk=false,liveSeq=0,liveTmr=null;
+const apiGuess=()=>{try{const s=localStorage.getItem('sc_api');if(s)return s}catch(e){}return location.protocol.startsWith('http')?location.origin:'http://localhost:8000'};
+const builtin=c=>SEED.versions.some(v=>v.chain===c);
+const when=x=>{try{return new Date(x).toLocaleString()}catch(e){return x}};
+const LIVE_LABEL={claim_on_live_page:['current','FOUND ON LIVE OFFICIAL PAGE'],claim_not_on_live_page:['unsure','NOT FOUND ON LIVE OFFICIAL PAGE'],unreachable:['unsure','OFFICIAL PAGES COULD NOT BE REACHED'],no_source:['unsure','NO OFFICIAL PAGE SET FOR THIS SCHEME'],no_numbers:['unsure','NO NUMBER IN THE CLAIM TO LOOK FOR']};
+function setLiveState(t,cls){const e=$('liveState');e.textContent=t;e.className='lstate '+cls}
+function backendHelp(){
+  $('liveOut').innerHTML='<div class="draftnote"><b>Live backend is not running.</b> Open PowerShell and run:<pre class="mono" style="white-space:pre-wrap;margin:8px 0">cd D:\\schemecheck-project\\schemecheck\\api\npython -m uvicorn main:app --port 8000</pre>Then open <b>http://localhost:8000/</b> in the browser (this same website, with live checks on). Or press Connect if it runs on another address.</div>';
+}
+async function pingApi(){
+  API=($('apiUrl').value||apiGuess()).replace(/\/+$/,'');
+  try{const r=await fetch(API+'/health',{cache:'no-store'});const j=await r.json();apiOk=!!j.live_checks;
+    setLiveState(apiOk?'backend connected':'backend is old: update the api folder',apiOk?'on':'off');
+    if(apiOk){$('liveOut').innerHTML='';liveRun(false)}else backendHelp();
+  }catch(e){apiOk=false;setLiveState('backend not running','off');backendHelp()}
+}
+function liveSoon(){clearTimeout(liveTmr);if(!apiOk||!$('liveAuto').checked)return;liveTmr=setTimeout(()=>liveRun(false),1500)}
+async function liveRun(force){
+  if(!apiOk)return pingApi();
+  const claim=$('claim').value.trim(),d=$('qdate').value;
+  if(!cur||!CH[cur])return;
+  if(!builtin(cur)){$('liveOut').innerHTML='<p class="small">Live checks work for the built-in schemes. Your own schemes are checked against the data you entered.</p>';return}
+  if(!claim||!/^\d{4}-\d{2}-\d{2}$/.test(d)){$('liveOut').innerHTML='<p class="small">Type a claim and pick a date to start the live check.</p>';return}
+  const my=++liveSeq;$('liveOut').innerHTML='<p class="small"><span class="spin"></span> Fetching the official pages and latest news...</p>';
+  try{
+    const r=await fetch(API+'/live-verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chain_id:cur,claim,question_date:d,lang:'en',refresh:!!force})});
+    if(my!==liveSeq)return;
+    if(!r.ok){$('liveOut').innerHTML='<p class="small" style="color:var(--bad)">Backend answered '+r.status+'. '+esc((await r.text()).slice(0,200))+'</p>';return}
+    renderLive(await r.json());
+  }catch(e){if(my!==liveSeq)return;apiOk=false;setLiveState('backend not running','off');backendHelp()}
+}
+function renderLive(j){
+  const L=j.live,lab=LIVE_LABEL[L.status]||['unsure',L.status];
+  const rows=L.sources.map(s=>s.ok?
+    `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.url)}</a><br><span class="small">${s.claim_numbers_found.length?'&#10003; found on this page: <b>'+esc(s.claim_numbers_found.join(', '))+'</b>':'&#10007; claim numbers not found on this page'} · fetched ${esc(when(s.fetched_at))}</span>${s.snippets.map(x=>`<blockquote class="quote">${esc(x)}</blockquote>`).join('')}</li>`:
+    `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.url)}</a><br><span class="small" style="color:var(--bad)">Could not read: ${esc(s.error)}</span></li>`).join('');
+  const nw=j.news.ok?(j.news.items.length?'<ul class="newslist">'+j.news.items.map(n=>`<li><a href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.title)}</a><br><span class="small">${esc(n.source)}${n.published?' · '+esc(when(n.published)):''}</span></li>`).join('')+'</ul>':'<p class="small">No recent headlines found.</p>'):`<p class="small" style="color:var(--bad)">News could not be loaded: ${esc(j.news.error)}</p>`;
+  $('liveOut').innerHTML=
+   `<div class="verdict ${lab[0]}"><span class="v" style="font-size:1rem">${lab[1]}</span><span class="why">Checked ${esc(when(L.checked_at))} · stored verdict: ${esc(L.stored_verdict.toUpperCase())}</span></div>`+
+   L.notes.map(n=>`<p class="draftnote">${esc(n)}</p>`).join('')+
+   (rows?`<h4 class="lh">Official pages</h4><ul class="newslist">${rows}</ul>`:'')+
+   `<h4 class="lh">Latest news <span class="small">(headlines, not official notices)</span></h4>${nw}`+
+   '<p class="small">Matching is by numbers, so a page that mentions the same number elsewhere can look like support. Treat this as evidence to read, not as a final ruling.</p>';
+}
+$('apiUrl').value=apiGuess();
+$('apiSave').addEventListener('click',()=>{try{localStorage.setItem('sc_api',$('apiUrl').value.trim())}catch(e){}pingApi()});
+$('liveNow').addEventListener('click',()=>{if(apiOk)liveRun(true);else pingApi()});
+$('liveAuto').addEventListener('change',()=>{if($('liveAuto').checked)liveSoon()});
+pingApi();
+
+/* ---------- home scrubber ---------- */
+let S0=0,S1=1,SP=1;const pct=ms=>((ms-S0)/SP*100);
+function setScrubRange(){const vs=CH[sc].versions;S0=Date.parse(vs[0].from)-180*864e5;S1=Math.max(Date.parse(vs[vs.length-1].from),Date.now())+365*864e5;SP=S1-S0}
+let sc=CIDS[0];
+function buildScrub(){
+  setScrubRange();if(!$('sDateIn').value)$('sDateIn').value=iso(new Date());
+  $('sChips').innerHTML=CIDS.map(c=>`<button type="button" class="chip" data-c="${c}" aria-pressed="${c===sc}">${esc(CH[c].scheme)}</button>`).join('');
+  $('sTitle').textContent=CH[sc].scheme+' · '+CH[sc].rule;
+  const tr=$('track');tr.querySelectorAll('.seg,.seg-label').forEach(e=>e.remove());
+  CH[sc].versions.forEach(v=>{const a=pct(Date.parse(v.from)),b=v.to?pct(Date.parse(v.to)):100;
+    tr.insertAdjacentHTML('afterbegin',`<div class="seg" data-n="${v.no}" style="left:${a}%;width:${b-a}%"></div><div class="seg-label" data-n="${v.no}" style="left:${a}%">v${v.no} · ${v.from.slice(0,7)}</div>`)});
+  scrub();
+}
+const diffTxt=(p,c)=>{const a=facts(p.text),b=facts(c.text),rm=a.filter(x=>!b.includes(x)),ad=b.filter(x=>!a.includes(x));return rm.length||ad.length?`${rm.join(', ')||'-'} → ${ad.join(', ')||'-'}`:''};
+function scrub(){
+  const sr=$('sRange'),d=$('sDateIn').value||iso(new Date()),ms=Date.parse(d);sr.value=Math.max(0,Math.min(100,pct(ms)));
+  const f=inForce(sc,d),vs=CH[sc].versions,prev=f&&vs[f.no-vs[0].no-1];
+  $('track').querySelectorAll('[data-n]').forEach(e=>e.classList.toggle('on',!!f&&+e.dataset.n===f.no));
+  if(!f){$('slip').innerHTML=`<span class="k">Rule in force</span><span class="big">No version recorded yet</span><span class="small">The first recorded version of this scheme starts on ${vs[0].from}.</span>`;return}
+  const df=prev?diffTxt(prev,f):'';
+  $('slip').innerHTML=`<span class="k">Rule in force · version ${f.no} from ${f.from}</span><span class="big">${esc(f.text)}</span>`+(prev&&df?`<span class="small">Changed from v${prev.no}: <span class="diff">${esc(df)}</span></span>`:`<span class="small">${prev?'No change in numbers or dates.':'First recorded version.'}</span>`);
+}
+$('track').insertAdjacentHTML('beforeend','<input type="range" id="sRange" min="0" max="100" step="0.05" aria-label="Question date">');
+$('sDateIn').addEventListener('input',scrub);$('sDateIn').addEventListener('change',scrub);
+$('sToday').addEventListener('click',()=>{$('sDateIn').value=iso(new Date());scrub()});
+$('track').addEventListener('click',e=>{const t=e.target.closest('[data-n]');if(!t)return;const v=CH[sc].versions.find(x=>x.no===+t.dataset.n);if(v){$('sDateIn').value=v.from;scrub()}});
+$('sChips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b){sc=b.dataset.c;buildScrub()}});
+buildScrub();
+
+/* ---------- evaluate view ---------- */
+const saveUser=()=>store(LS,user);
+let evf='all';
+const wilson=(k,n)=>{if(!n)return'n/a';const z=1.96,p=k/n,d=1+z*z/n,c=(p+z*z/(2*n))/d,h=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n))/d;return`${(c-h).toFixed(2)}–${(c+h).toFixed(2)}`};
+function metricsFor(rows,key){
+  const n=rows.length,ok=rows.filter(r=>r.gold===r[key]).length,
+   tp=rows.filter(r=>r.gold==='outdated'&&r[key]==='outdated').length,fp=rows.filter(r=>r.gold!=='outdated'&&r[key]==='outdated').length,
+   fn=rows.filter(r=>r.gold==='outdated'&&r[key]!=='outdated').length,nOut=rows.filter(r=>r.gold==='outdated').length,
+   fs=rows.filter(r=>r.gold==='outdated'&&r[key]==='current').length,
+   P=tp+fp?tp/(tp+fp):null,R=tp+fn?tp/(tp+fn):null,F=P!==null&&R!==null&&P+R?2*P*R/(P+R):null,f=x=>x===null?'n/a':x.toFixed(2);
+  return{n,ok,P:f(P),R:f(R),F:f(F),fs,nOut};
+}
+const pctTxt=(k,n)=>n?(100*k/n).toFixed(1).replace(/\.0$/,'')+'%':'n/a';
+function accuracyAll(){
+  const all=[...SEED.claims.map(x=>({...x,mine:false})),...user.map(x=>({...x,mine:true}))].filter(x=>CH[x.chain]&&CH[x.chain].versions.length);
+  return all.map(x=>({...x,gold:goldOf(x.gold),b3:verify(x.chain,x.text,x.date).v,n1:blind(x.chain,x.text)}));
+}
+function renderAccuracy(rows){
+  const B=metricsFor(rows,'b3'),N=metricsFor(rows,'n1');
+  const tile=(big,label,sub,cls)=>`<div class="acctile ${cls||''}"><span class="av">${big}</span><span class="al">${label}</span><span class="as">${sub}</span></div>`;
+  $('accTiles').innerHTML=tile(pctTxt(B.ok,B.n),'Accuracy: version-aware',`${B.ok} of ${B.n} claims right · 95% interval ${wilson(B.ok,B.n)}`,'main')+
+    tile(pctTxt(N.ok,N.n),'Accuracy: date-blind baseline',`${N.ok} of ${N.n} claims right`)+
+    tile(`${B.fs} vs ${N.fs}`,'False support (of '+B.nOut+' outdated)','outdated claims wrongly called current: this project vs baseline');
+  $('accNote').innerHTML='<b>Read this first:</b> these figures come from the sample claim bank on this page. The claims and their labels were written by the author of the site and are drafts, so this shows the pipeline works, not how it performs on real claims. Real accuracy needs about 150 claims labelled by hand against the official sources.';
+  const per=CIDS.map(c=>{const r=rows.filter(x=>x.chain===c),m=metricsFor(r,'b3'),k=metricsFor(r,'n1');return `<tr><td>${esc(CH[c].scheme)}</td><td>${m.n}</td><td>${m.ok}</td><td><b>${pctTxt(m.ok,m.n)}</b></td><td>${pctTxt(k.ok,k.n)}</td></tr>`}).join('');
+  $('perScheme').innerHTML='<thead><tr><th>Scheme</th><th>Claims</th><th>Correct</th><th>Accuracy (version-aware)</th><th>Accuracy (date-blind)</th></tr></thead><tbody>'+per+'</tbody>';
+  $('homeAcc').innerHTML=`<span class="av">${pctTxt(B.ok,B.n)}</span><span><b>Accuracy on the sample claim bank</b> (${B.ok} of ${B.n} claims) against <b>${pctTxt(N.ok,N.n)}</b> for a date-blind checker. Draft labels written by the author: a pipeline check, not a research result. See Evaluate.</span>`;
+}
+function renderEval(){
+  const all=[...SEED.claims.map(x=>({...x,mine:false})),...user.map(x=>({...x,mine:true}))].filter(x=>CH[x.chain]&&CH[x.chain].versions.length);
+  const rows=all.filter(x=>evf==='all'||x.chain===evf).map(x=>{const g=goldOf(x.gold);return{...x,gold:g,b3:verify(x.chain,x.text,x.date).v,n1:blind(x.chain,x.text)}});
+  $('evFilter').innerHTML=['all',...CIDS].map(c=>`<button type="button" class="chip" data-c="${c}" aria-pressed="${c===evf}">${c==='all'?'All schemes':esc(CH[c].scheme)}</button>`).join('');
+  const B=metricsFor(rows,'b3'),N=metricsFor(rows,'n1');
+  renderAccuracy(accuracyAll());
+  const line=(name,m)=>`<tr><td>${name}</td><td><b>${pctTxt(m.ok,m.n)}</b></td><td>${m.ok}/${m.n}</td><td>${wilson(m.ok,m.n)}</td><td>${m.P}</td><td>${m.R}</td><td>${m.F}</td><td>${m.fs}/${m.nOut}</td></tr>`;
+  $('metrics').innerHTML=`<thead><tr><th>Method</th><th>Accuracy</th><th>Correct</th><th>95% interval</th><th>Outdated precision</th><th>Outdated recall</th><th>Outdated F1</th><th>False support</th></tr></thead><tbody>${line('Version-aware (this project)',B)}${line('Date-blind (any version supports)',N)}</tbody>`;
+  const L=['current','outdated','unsure'],cell=(g,p)=>rows.filter(r=>r.gold===g&&r.b3===p).length;
+  $('matrix').innerHTML='<div class="h"></div>'+L.map(l=>`<div class="h">pred ${l}</div>`).join('')+L.map(g=>`<div class="h">${g}</div>`+L.map(p=>`<div class="${g===p?'d':(cell(g,p)?'x':'')}">${cell(g,p)}</div>`).join('')).join('');
+  $('claimsTbl').innerHTML=`<thead><tr><th>ID</th><th>Scheme</th><th>Claim</th><th>Date</th><th>Label</th><th>Version-aware</th><th>Date-blind</th><th></th></tr></thead><tbody>`+rows.map(r=>`<tr><td>${esc(r.id)}${r.mine?' <span class="badge ok">YOURS</span>':''}</td><td>${esc(CH[r.chain].scheme)}</td><td>${esc(r.text)}</td><td class="mono">${r.date}</td><td>${pill(r.gold)}</td><td>${pill(r.b3)} <span class="${r.b3===r.gold?'ok':'no'}">${r.b3===r.gold?'✓':'✗'}</span></td><td>${pill(r.n1)} <span class="${r.n1===r.gold?'ok':'no'}">${r.n1===r.gold?'✓':'✗'}</span></td><td>${r.mine?`<button class="sm" data-del="${esc(r.id)}" type="button">Remove</button>`:''}</td></tr>`).join('')+'</tbody>';
+}
+$('evFilter').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b){evf=b.dataset.c;renderEval()}});
+$('claimsTbl').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(b){user=user.filter(u=>u.id!==b.dataset.del);saveUser();renderEval()}});
+function fillChains(){const o=CIDS.map(c=>`<option value="${c}">${esc(CH[c].scheme)}</option>`).join('');$('aChain').innerHTML=o}
+fillChains();
+$('addForm').addEventListener('submit',e=>{e.preventDefault();$('aErr').textContent='';
+  const t=$('aClaim').value.trim(),d=$('aDate').value.trim();
+  if(!t){$('aErr').textContent='Type the claim first.';return}
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||isNaN(Date.parse(d))){$('aErr').textContent='Enter the date as YYYY-MM-DD.';return}
+  if(!CIDS.length){$('aErr').textContent='Add a scheme first.';return}
+  user.push({id:'U'+String(Date.now()).slice(-6),chain:$('aChain').value,text:t,date:d,gold:$('aGold').value});saveUser();$('aClaim').value='';renderEval()});
+$('csvBtn').addEventListener('click',()=>{
+  const q=s=>'"'+String(s).replace(/"/g,'""')+'"',csv='claim_id,chain_id,claim_text,question_date,gold_label\n'+user.map(u=>[u.id,u.chain,q(u.text),u.date,u.gold].join(',')).join('\n');
+  const box=$('csvBox');box.value=csv;box.hidden=false;
+  (navigator.clipboard?navigator.clipboard.writeText(csv):Promise.reject()).catch(()=>{box.focus();box.select()});
+});
+$('clearBtn').addEventListener('click',()=>{user=[];saveUser();$('csvBox').hidden=true;renderEval()});
+renderEval();
+
+/* ---------- my data ---------- */
+const ymd=d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&!isNaN(Date.parse(d));
+function refreshAll(){
+  buildCH();
+  if(!CIDS.includes(cur))cur=CIDS[0];if(!CIDS.includes(sc))sc=CIDS[0];if(evf!=='all'&&!CIDS.includes(evf))evf='all';
+  setScheme(cur,true);renderTimeline();buildScrub();fillChains();renderEval();renderMine();
+}
+function renderMine(){
+  $('vChain').innerHTML=UC.map(c=>`<option value="${c.id}">${esc(c.scheme)}</option>`).join('')||'<option value="">Add a scheme first</option>';
+  $('mList').innerHTML=UC.length?UC.map(c=>{const vs=CH[c.id]?CH[c.id].versions:[];
+    return `<div class="panel"><div style="display:flex;justify-content:space-between;gap:12px;align-items:start;flex-wrap:wrap"><div><p class="eyebrow">${esc(c.id)} · ${esc(c.rule)}</p><h3>${esc(c.scheme)}</h3></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">${vs.length?`<button class="sm" type="button" data-go="${c.id}">Check a claim</button>`:''}<button class="sm" type="button" data-delc="${c.id}">Remove scheme</button></div></div>`+
+    (vs.length?vs.map(v=>`<div class="mrow"><div><p class="mono" style="font-size:.85rem"><b>${esc(v.from)}</b> → ${v.to?esc(v.to):'now'}</p><p>${esc(v.text)}</p>${v.src?`<p class="small"><a href="${esc(v.src)}" target="_blank" rel="noopener">${esc(v.src)}</a>${v.srcDate?' ('+esc(v.srcDate)+')':''}</p>`:''}</div><button class="sm" type="button" data-delv="${esc(c.id)}|${esc(v.from)}">Remove</button></div>`).join(''):'<p class="small">No versions yet. Add the first one above.</p>')+`</div>`}).join(''):'<p class="small">You have not added a scheme yet. Add one above, or import a CSV below.</p>';
+}
+$('schemeForm').addEventListener('submit',e=>{e.preventDefault();$('nErr').textContent='';
+  const n=$('nName').value.trim(),r=$('nRule').value.trim();
+  if(!n){$('nErr').textContent='Enter the scheme name.';return}
+  if(UC.some(c=>c.scheme.toLowerCase()===n.toLowerCase()&&c.rule.toLowerCase()===(r||'Rule').toLowerCase())){$('nErr').textContent='You already added this scheme.';return}
+  UC.push({id:'U'+Date.now().toString(36).slice(-5).toUpperCase(),scheme:n,rule:r||'Rule'});store(LS_C,UC);$('nName').value='';$('nRule').value='';refreshAll();
+  $('vChain').value=UC[UC.length-1].id;$('vFrom').focus();
+});
+function addVersion(chain,from,text,src,srcDate){
+  if(!UC.some(c=>c.id===chain))return'Choose a scheme first.';
+  if(!ymd(from))return'Enter the start date as YYYY-MM-DD.';
+  if(!text)return'Enter the rule text.';
+  if(!okUrl(src))return'The source link must start with http:// or https://.';
+  if(srcDate&&!ymd(srcDate))return'Enter the source date as YYYY-MM-DD.';
+  if(UV.some(v=>v.chain===chain&&v.from===from))return'This scheme already has a version from that date.';
+  const c=UC.find(x=>x.id===chain);
+  UV.push({chain,scheme:c.scheme,rule:c.rule,from,text,src:src||'',srcDate:srcDate||''});return'';
+}
+$('verForm').addEventListener('submit',e=>{e.preventDefault();
+  const err=addVersion($('vChain').value,$('vFrom').value.trim(),$('vText').value.trim(),$('vSrc').value.trim(),$('vSrcDate').value.trim());
+  $('vErr').textContent=err;if(err)return;
+  store(LS_V,UV);$('vFrom').value='';$('vText').value='';$('vSrc').value='';$('vSrcDate').value='';refreshAll();
+});
+$('mList').addEventListener('click',e=>{
+  const g=e.target.closest('[data-go]'),dc=e.target.closest('[data-delc]'),dv=e.target.closest('[data-delv]');
+  if(g){cur=g.dataset.go;location.hash='check';setScheme(cur)}
+  if(dc){UC=UC.filter(c=>c.id!==dc.dataset.delc);UV=UV.filter(v=>v.chain!==dc.dataset.delc);user=user.filter(u=>u.chain!==dc.dataset.delc);store(LS_C,UC);store(LS_V,UV);store(LS,user);refreshAll()}
+  if(dv){const [c,f]=dv.dataset.delv.split('|');UV=UV.filter(v=>!(v.chain===c&&v.from===f));store(LS_V,UV);refreshAll()}
+});
+function parseCSV(t){const rows=[];let r=[],f='',q=false;
+  for(let i=0;i<t.length;i++){const c=t[i];
+    if(q){if(c==='"'&&t[i+1]==='"'){f+='"';i++}else if(c==='"')q=false;else f+=c}
+    else if(c==='"')q=true;else if(c===','){r.push(f);f=''}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;r.push(f);f='';if(r.some(x=>x.trim()))rows.push(r);r=[]}
+    else f+=c}
+  r.push(f);if(r.some(x=>x.trim()))rows.push(r);return rows}
+$('impBtn').addEventListener('click',()=>{
+  const rows=parseCSV($('impBox').value),msg=$('impMsg');msg.style.color='var(--bad)';
+  if(rows.length<2){msg.textContent='Paste a header row and at least one data row.';return}
+  const h=rows[0].map(x=>x.trim().toLowerCase()),ix=k=>h.indexOf(k);
+  const need=['scheme','valid_from','rule_text'].filter(k=>ix(k)<0);
+  if(need.length){msg.textContent='Missing column: '+need.join(', ')+'.';return}
+  let added=0,skipped=[];
+  rows.slice(1).forEach((r,i)=>{
+    const g=k=>ix(k)<0?'':(r[ix(k)]||'').trim(),name=g('scheme'),rule=g('rule')||'Rule';
+    if(!name){skipped.push(`row ${i+2}: no scheme`);return}
+    let c=UC.find(x=>x.scheme.toLowerCase()===name.toLowerCase()&&x.rule.toLowerCase()===rule.toLowerCase());
+    if(!c){c={id:'U'+(Date.now()+i).toString(36).slice(-5).toUpperCase(),scheme:name,rule};UC.push(c)}
+    const err=addVersion(c.id,g('valid_from'),g('rule_text'),g('source_url'),g('source_date'));
+    if(err)skipped.push(`row ${i+2}: ${err}`);else added++;
+  });
+  store(LS_C,UC);store(LS_V,UV);refreshAll();
+  msg.style.color=skipped.length?'var(--warn)':'var(--ok)';
+  msg.textContent=`Imported ${added} version${added===1?'':'s'}.`+(skipped.length?' Skipped: '+skipped.slice(0,4).join('; ')+(skipped.length>4?'; ...':''):'');
+});
+$('impSample').addEventListener('click',()=>{$('impBox').value='scheme,rule,valid_from,rule_text,source_url,source_date\nSample Pension Scheme,Monthly pension,2023-04-01,"Rs 1000 per month for up to 10 years",,\nSample Pension Scheme,Monthly pension,2025-04-01,"Rs 1500 per month for up to 8 years",,'});
+$('expBtn').addEventListener('click',()=>{
+  const q=s=>'"'+String(s).replace(/"/g,'""')+'"',
+   csv='scheme,rule,valid_from,rule_text,source_url,source_date\n'+UV.map(v=>[q(v.scheme),q(v.rule),v.from,q(v.text),q(v.src),v.srcDate].join(',')).join('\n');
+  const box=$('expBox');box.value=csv;box.hidden=false;
+  (navigator.clipboard?navigator.clipboard.writeText(csv):Promise.reject()).catch(()=>{box.focus();box.select()});
+});
+$('wipeBtn').addEventListener('click',e=>{const b=e.currentTarget;
+  if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='Click again to remove everything';setTimeout(()=>{b.dataset.armed='0';b.textContent='Remove all my data'},4000);return}
+  UC=[];UV=[];user=[];store(LS_C,UC);store(LS_V,UV);store(LS,user);b.dataset.armed='0';b.textContent='Remove all my data';$('expBox').hidden=true;refreshAll()});
+renderMine();
+
+/* ---------- theme ---------- */
+$('themeBtn').addEventListener('click',()=>{
+  const r=document.documentElement,c=r.dataset.theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');
+  r.dataset.theme=c==='dark'?'light':'dark';
+});
+route();
+</script>
